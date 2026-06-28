@@ -1,0 +1,365 @@
+[
+  {
+    "id": "sql_basics",
+    "name": "SQL: SELECT, FROM, WHERE",
+    "priority": "Must-Master",
+    "exam_weight": "High",
+    "definition": "The foundation of relational query language. SELECT specifies columns to retrieve, FROM specifies the source table(s), WHERE filters rows based on a predicate.",
+    "why_it_matters": "Every SQL question starts here. Errors in basic syntax lose marks even on complex questions. The examiner expects clean, unambiguous SQL.",
+    "common_exam_tasks": [
+      "Write a query to retrieve specific columns with a filter condition",
+      "Filter rows using AND/OR/NOT predicates",
+      "Use comparison operators including LIKE and BETWEEN"
+    ],
+    "must_know_terms": ["SELECT", "FROM", "WHERE", "predicate", "projection", "selection", "alias"],
+    "common_mistakes": [
+      "Selecting FROM the wrong table",
+      "Using = instead of LIKE for pattern matching",
+      "Forgetting quote marks around string literals",
+      "Confusing WHERE (row filter) with HAVING (group filter)"
+    ],
+    "distinction_insight": "The examiner distinguishes candidates who understand the logical processing order: FROM → WHERE → SELECT. Knowing this prevents errors like referencing a SELECT alias inside WHERE.",
+    "model_paragraph": "To retrieve all projects funded by UKRI, one would write: SELECT Name, Budget FROM Project WHERE FundingAgency = 'UKRI'; The WHERE clause applies a row-level filter before projection, ensuring only qualifying tuples are returned.",
+    "notebooklm_plain_english": "Think of SELECT-FROM-WHERE as 'bring me these columns, from this table, only where this condition is true.' The database reads all rows first (FROM), throws away rows that don't match (WHERE), then picks only the columns you asked for (SELECT). This is why you can't use a column alias from SELECT inside a WHERE clause — SELECT hasn't run yet when WHERE is evaluated.",
+    "linked_questions": ["sql_q1", "sql_q2", "sql_q3"]
+  },
+  {
+    "id": "sql_joins",
+    "name": "SQL: INNER JOIN and Multi-Table Joins",
+    "priority": "Must-Master",
+    "exam_weight": "Very High",
+    "definition": "A JOIN combines rows from two or more tables based on a related column. INNER JOIN returns only rows where the join condition is satisfied in both tables.",
+    "why_it_matters": "Almost every exam question involves at least one join. In the mock exam Q1, parts (a), (b), (c), (e) all require multi-table joins across the research schema.",
+    "common_exam_tasks": [
+      "Join two tables on a foreign key relationship",
+      "Join three or more tables in sequence",
+      "Write implicit join syntax (comma-separated FROM) vs explicit JOIN keyword"
+    ],
+    "must_know_terms": ["INNER JOIN", "ON", "foreign key join", "Cartesian product", "equi-join"],
+    "common_mistakes": [
+      "Forgetting the ON clause, producing a Cartesian product",
+      "Joining on the wrong columns",
+      "Not qualifying column names with table alias when ambiguous",
+      "Joining via implicit comma syntax without a WHERE join condition"
+    ],
+    "distinction_insight": "A 90-level answer uses table aliases consistently and explains WHY each join is needed. The examiner rewards explicit JOIN over implicit comma syntax for clarity.",
+    "model_paragraph": "To find projects in Scholfield Building: SELECT P.Name, P.Budget, P.FundingAgency FROM Project P JOIN ProjectLocation PL ON P.Name = PL.Pname JOIN Labs L ON PL.Lname = L.Name WHERE L.BuildingName = 'Scholfield Building';",
+    "notebooklm_plain_english": "A JOIN is like stapling two spreadsheets together based on a shared column. INNER JOIN only includes rows where a match exists in BOTH tables — any unmatched rows from either table are discarded. Think of it as an intersection: only rows that have a partner in the other table survive. When you write FROM A, B (implicit) — that's actually a full Cartesian product until the WHERE clause acts as the join condition.",
+    "linked_questions": ["sql_q3", "sql_q12", "sql_q13"]
+  },
+  {
+    "id": "sql_left_join",
+    "name": "SQL: LEFT JOIN and COALESCE",
+    "priority": "Must-Master",
+    "exam_weight": "Very High",
+    "definition": "LEFT JOIN returns all rows from the left table, with NULL values for columns from the right table where no match exists. COALESCE(expr, default) replaces NULL with a specified default value.",
+    "why_it_matters": "Mock exam Q1(a) explicitly requires returning 0 when a lab has no projects. This pattern — LEFT JOIN + COALESCE + SUM — is a guaranteed exam topic that most students fail.",
+    "common_exam_tasks": [
+      "Return all labs including those with no projects assigned (mock Q1a)",
+      "Return 0 instead of NULL when an aggregation finds no matching rows",
+      "Identify when LEFT JOIN is needed vs INNER JOIN"
+    ],
+    "must_know_terms": ["LEFT JOIN", "LEFT OUTER JOIN", "NULL", "COALESCE", "outer join", "unmatched rows"],
+    "common_mistakes": [
+      "Using INNER JOIN when the question says 'even if no match' — silently drops labs with no projects",
+      "Not wrapping SUM in COALESCE, leaving NULL in results",
+      "Applying COALESCE to the wrong column"
+    ],
+    "distinction_insight": "State explicitly: 'I use LEFT JOIN because labs without projects must still appear in the output. INNER JOIN would exclude them.' This signals conceptual understanding, not just syntax recall.",
+    "model_paragraph": "SELECT L.Name, COALESCE(SUM(P.Budget), 0) AS TotalBudget FROM Labs L LEFT JOIN ProjectLocation PL ON L.Name = PL.Lname LEFT JOIN Project P ON PL.Pname = P.Name GROUP BY L.Name; — LEFT JOIN ensures labs with no projects appear; COALESCE replaces the NULL SUM with 0.",
+    "notebooklm_plain_english": "The 'Zero-State Mandate': some entities have zero activity — ghost modules (courses never offered), passive students (never registered), research-only instructors (never taught a class). INNER JOIN silently erases them. LEFT JOIN keeps every row from the left table, filling in NULLs on the right side when there's no match. Then COALESCE swaps those NULLs for a default value (0). The pattern: start from the entity you want ALL rows of, LEFT JOIN to the activity table, COALESCE the aggregate.",
+    "linked_questions": ["sql_q1", "sql_q8", "sql_q9"]
+  },
+  {
+    "id": "sql_aggregation",
+    "name": "SQL: Aggregation, GROUP BY, HAVING",
+    "priority": "Must-Master",
+    "exam_weight": "Very High",
+    "definition": "Aggregate functions (COUNT, SUM, AVG, MIN, MAX) compute a single value from a set of rows. GROUP BY partitions rows into groups before aggregation. HAVING filters groups after aggregation.",
+    "why_it_matters": "Mock Q1(a)(b)(e) all require aggregation. The distinction between WHERE (filters rows) and HAVING (filters groups) is a classic examiner test.",
+    "common_exam_tasks": [
+      "Count research associates per funding agency (COUNT DISTINCT)",
+      "Sum total budget per lab (SUM + GROUP BY)",
+      "Filter groups using HAVING (e.g., budget > 1 million, COUNT > 5)"
+    ],
+    "must_know_terms": ["COUNT(*)", "COUNT(DISTINCT col)", "SUM", "AVG", "GROUP BY", "HAVING", "aggregate function"],
+    "common_mistakes": [
+      "Putting aggregate conditions in WHERE instead of HAVING",
+      "Selecting a non-aggregated column not in GROUP BY",
+      "Using COUNT(*) when COUNT(DISTINCT id) is required",
+      "Forgetting GROUP BY when aggregating with non-aggregate columns"
+    ],
+    "distinction_insight": "COUNT(DISTINCT RAID) counts unique research associates; COUNT(*) counts rows. An RA on 3 projects for the same agency would count as 3 without DISTINCT.",
+    "model_paragraph": "SELECT P.FundingAgency, COUNT(DISTINCT RW.RAID) FROM Project P JOIN RA_Works_ON RW ON P.Name = RW.Pname WHERE P.Budget > 1000000 GROUP BY P.FundingAgency; — WHERE filters projects before grouping; DISTINCT prevents double-counting.",
+    "notebooklm_plain_english": "GROUP BY splits the result into buckets — one bucket per unique value of the grouping column. Then aggregate functions (COUNT, SUM, AVG) summarise each bucket. HAVING is the filter that runs AFTER the buckets are formed — it can see the aggregate values. WHERE runs before any bucketing — it cannot see aggregate values. Remember: WHERE is for rows, HAVING is for groups.",
+    "linked_questions": ["sql_q1", "sql_q5", "sql_q11", "sql_q17"]
+  },
+  {
+    "id": "sql_subqueries",
+    "name": "SQL: Nested Subqueries and EXISTS",
+    "priority": "Must-Master",
+    "exam_weight": "High",
+    "definition": "A subquery is a SELECT statement nested inside another SQL statement. Correlated subqueries reference the outer query. EXISTS returns TRUE if the subquery returns at least one row. Scalar subqueries in SELECT return one value per outer row.",
+    "why_it_matters": "Subqueries appear in labs 4, 5, and 6. The scalar subquery in SELECT is the key pattern for returning 0 for entities with no activity. EXISTS/NOT EXISTS handles 'find rows where a related condition holds/does not hold'.",
+    "common_exam_tasks": [
+      "Find students with no course registrations (NOT EXISTS)",
+      "Count offerings per instructor including 0 (scalar subquery in SELECT)",
+      "Find students registered in maximum number of modules (MAX in subquery)"
+    ],
+    "must_know_terms": ["subquery", "correlated subquery", "scalar subquery", "EXISTS", "NOT EXISTS", "IN", "NOT IN"],
+    "common_mistakes": [
+      "Using IN when the subquery may return NULL values",
+      "Forgetting the correlation condition in a correlated subquery",
+      "Using JOIN instead of scalar subquery — loses entities with 0 activity"
+    ],
+    "distinction_insight": "Scalar subquery in SELECT: (SELECT COUNT(*) FROM teaches WHERE teaches.ID = instructor.ID) runs once per outer row. COUNT(*) returns 0 for empty sets — no COALESCE needed. This is the 'anatomy of the zero-state solution': outer foundation grabs all rows, scalar subquery computes per-row activity, correlation link binds inner to outer.",
+    "model_paragraph": "SELECT instructor.ID, instructor.name, (SELECT COUNT(*) FROM teaches WHERE teaches.ID = instructor.ID) AS NumOfferings FROM instructor; — outer FROM instructor guarantees all instructors appear; scalar subquery counts each instructor's teachings; returns 0 for non-teaching instructors.",
+    "notebooklm_plain_english": "Think of the scalar subquery in SELECT as a column that computes itself from scratch for each row. For instructor A it runs the inner query with A's ID, gets a count, and puts it in that column. For instructor B it runs again with B's ID. The 'correlation link' (WHERE teaches.ID = instructor.ID) is what makes it compute the RIGHT count for EACH instructor rather than the same count for all of them.",
+    "linked_questions": ["sql_q7", "sql_q8", "sql_q9", "sql_q10"]
+  },
+  {
+    "id": "sql_update",
+    "name": "SQL: UPDATE Statements",
+    "priority": "Must-Master",
+    "exam_weight": "High",
+    "definition": "UPDATE modifies existing rows in a table. The SET clause specifies new values; the WHERE clause restricts which rows are affected.",
+    "why_it_matters": "Mock Q1(d) requires an UPDATE with a percentage calculation. UPDATE errors are common under exam pressure.",
+    "common_exam_tasks": [
+      "Increase project budgets by 10% for UKRI projects",
+      "Update actor contract amount",
+      "Update a status field based on a condition"
+    ],
+    "must_know_terms": ["UPDATE", "SET", "WHERE", "arithmetic expression", "bulk update"],
+    "common_mistakes": [
+      "Omitting the WHERE clause — updates ALL rows",
+      "Wrong percentage arithmetic: Budget * 1.10 not Budget + 0.10",
+      "Updating the wrong column"
+    ],
+    "distinction_insight": "Always state the risk: 'Without a WHERE clause, all rows would be updated.' Showing awareness of this earns marks in evaluation questions.",
+    "model_paragraph": "UPDATE Project SET Budget = Budget * 1.10 WHERE FundingAgency = 'UKRI'; — WHERE restricts to UKRI projects. Budget * 1.10 increases by exactly 10%. Without WHERE, ALL projects would be updated.",
+    "notebooklm_plain_english": "UPDATE is a targeted find-and-modify operation: find rows matching the WHERE condition, apply the SET change to each. The most dangerous mistake in any real system: forgetting WHERE. Without it, every single row in the table gets modified. In the exam: always write WHERE before anything else when drafting an UPDATE, to avoid accidentally omitting it.",
+    "linked_questions": ["sql_q4"]
+  },
+  {
+    "id": "er_diagrams",
+    "name": "ER Diagrams: Entities, Attributes, Relationships",
+    "priority": "Must-Master",
+    "exam_weight": "Very High",
+    "definition": "An Entity-Relationship diagram models real-world concepts as entities (rectangles), properties as attributes (ovals), and associations as relationships (diamonds). Cardinality and participation constraints are marked on the diagram.",
+    "why_it_matters": "Mock Q2(a) is the full ER question — typically 25-30% of the exam. The examiner tests whether you extract entities, choose correct cardinalities, and add temporal attributes.",
+    "common_exam_tasks": [
+      "Draw a complete ER diagram from a business scenario (hospital ward management)",
+      "Identify 1:1 relationships with temporal attributes (start/end date)",
+      "Mark total participation from Ward for AttendingPhysician and HeadNurse",
+      "Model M:N support staff assignments"
+    ],
+    "must_know_terms": ["entity", "attribute", "primary key", "relationship", "cardinality", "1:1", "1:M", "M:N", "total participation", "partial participation", "relationship attribute"],
+    "common_mistakes": [
+      "Storing attributes in the wrong entity",
+      "Making a 1:1 relationship M:N",
+      "Forgetting relationship attributes (start/end dates) on temporal assignments",
+      "Not marking total participation when scenario says 'every ward must have'"
+    ],
+    "distinction_insight": "Assumptions earn marks. If the scenario is ambiguous, write: 'Assumption: a physician may be attending physician for at most one ward at any point in time, modelled as 1:1 with total participation from Ward.' This converts ambiguity into credit.",
+    "model_paragraph": "In the hospital scenario, Ward, Physician, and Nurse are strong entities. AttendingPhysician is a 1:1 relationship with total participation from Ward (every ward must have one), with StartDate and EndDate as relationship attributes. Support staff is M:N between Ward and both Physician/Nurse with temporal attributes.",
+    "notebooklm_plain_english": "An ER diagram is a blueprint for a database. Entities are the 'nouns' (Ward, Physician, Nurse). Relationships are the 'verbs' (attends, is assigned to). Cardinality answers 'how many of each?': 1:1 means exactly one on each side; 1:M means one entity can relate to many; M:N means many-to-many. Total participation (double line) means 'mandatory' — every entity must participate. Think of it as a contract: 'a ward MUST have a physician' = total participation, double line.",
+    "linked_questions": ["er_q1", "er_q2"]
+  },
+  {
+    "id": "er_to_schema",
+    "name": "ER-to-Relational Schema Conversion",
+    "priority": "Must-Master",
+    "exam_weight": "Very High",
+    "definition": "The process of converting an ER diagram into relational tables. Each entity becomes a table; M:N relationships become bridge tables; 1:M relationships use a foreign key on the 'many' side.",
+    "why_it_matters": "Mock Q2(b) requires the full schema with PKs, FKs, constraints, indexes, and triggers. Students who skip triggers lose easy marks.",
+    "common_exam_tasks": [
+      "Convert the hospital ER diagram to a 6-table schema",
+      "Specify PKs, FKs, NOT NULL, UNIQUE, CHECK constraints",
+      "Recommend indexes on FK columns used in frequent joins",
+      "Describe triggers for temporal 1:1 constraints"
+    ],
+    "must_know_terms": ["primary key", "foreign key", "bridge table", "composite key", "NOT NULL", "UNIQUE", "CHECK", "index", "trigger", "referential integrity"],
+    "common_mistakes": [
+      "Forgetting to create a bridge table for M:N relationships",
+      "Placing the FK on the wrong side of a 1:M relationship",
+      "Not adding NOT NULL on mandatory FKs (total participation)",
+      "Forgetting to include start/end dates in bridge tables",
+      "Using CHECK for cross-row rules — use a trigger instead"
+    ],
+    "distinction_insight": "Triggers are needed when the rule cannot be expressed as a single-row constraint. For the hospital: 'A trigger fires BEFORE INSERT on AttendingPhysician to verify the physician is not currently attending another ward.' This level of justification — WHY a trigger, not just THAT a trigger — earns distinction marks.",
+    "model_paragraph": "AttendingPhysician(WardName, PhysicianID, StartDate, EndDate) — PK: (WardName, StartDate). FK: WardName → Ward, PhysicianID → Physician. NOT NULL on PhysicianID. Trigger BEFORE INSERT: check PhysicianID not currently assigned to another ward (no row with EndDate IS NULL or EndDate > TODAY).",
+    "notebooklm_plain_english": "Mapping ER to tables: (1) Each entity box becomes a table. (2) Each M:N diamond becomes a new 'bridge' table with columns from both entity PKs plus any relationship attributes (like start/end dates). (3) For 1:M, put the FK on the 'many' side. (4) For 1:1, put the FK on the 'mandatory' side (the one with total participation). Indexes: add one wherever you join. Triggers: for any rule that needs to check other rows or other tables — CHECK constraints can't do that.",
+    "linked_questions": ["er_q1", "er_q2"]
+  },
+  {
+    "id": "functional_dependencies",
+    "name": "Functional Dependencies and Keys",
+    "priority": "Must-Master",
+    "exam_weight": "Very High",
+    "definition": "A functional dependency X → Y means that the value of X uniquely determines the value of Y. A candidate key is a minimal set of attributes that functionally determines all other attributes. A superkey is any superset of a candidate key.",
+    "why_it_matters": "FDs are the foundation of normalisation. Mock Q3 and Q4 both require identifying FDs and candidate keys before decomposing. Without correct FDs, the entire normalisation answer is wrong.",
+    "common_exam_tasks": [
+      "Write down all FDs from a business description (Library, Land Registry, Hospital)",
+      "Identify all candidate keys — verify minimality",
+      "Distinguish prime attributes from non-prime"
+    ],
+    "must_know_terms": ["functional dependency", "X → Y", "determinant", "candidate key", "superkey", "prime attribute", "non-prime attribute"],
+    "common_mistakes": [
+      "Confusing superkey (any set determining all) with candidate key (minimal superkey)",
+      "Missing FDs from business logic, not just the PK",
+      "Claiming an attribute is a candidate key without verifying minimality",
+      "Forgetting that a candidate key determines ALL other attributes"
+    ],
+    "distinction_insight": "Land Registry: TitleNumber and {DeveloperAddress, PlotNumber} are BOTH candidate keys. Prime attributes: {TitleNumber, DeveloperAddress, PlotNumber}. Area → DeveloperAddress is allowed in 3NF (DevAddress is prime) but violates BCNF (Area is not a superkey). Know this distinction precisely.",
+    "model_paragraph": "For the Hospital schema: {PatientNHSNumber, DateTimeAdmission, MedicationName, Symptom} is the only candidate key. PrimaryPhysician → PhysicianExpertise is a transitive dependency: PrimaryPhysician is not a superkey, Expertise is not prime. Violates both 3NF and BCNF.",
+    "notebooklm_plain_english": "An FD (X → Y) is a rule: whenever two rows have the same X, they MUST have the same Y. A candidate key is the smallest X that can uniquely identify every row (determining all columns). A superkey is any X that works — just not necessarily the smallest. Prime attributes are those that appear in some candidate key; everything else is non-prime.",
+    "linked_questions": ["norm_q1", "norm_q2", "norm_q4"]
+  },
+  {
+    "id": "normalisation_2nf_3nf",
+    "name": "2NF and 3NF Normalisation",
+    "priority": "Must-Master",
+    "exam_weight": "Very High",
+    "definition": "2NF: in 1NF and every non-prime attribute is fully functionally dependent on every candidate key (no partial dependencies). 3NF: for every non-trivial FD X → Y, either X is a superkey OR Y is a prime attribute (no transitive dependencies through non-prime attributes).",
+    "why_it_matters": "Mock Q3 and Q4 both require BCNF decomposition. Anomaly identification is always worth marks. The 3NF vs BCNF distinction is a frequent examiner question.",
+    "common_exam_tasks": [
+      "Identify partial dependencies (2NF violations) in a composite-keyed relation",
+      "Identify transitive dependencies (3NF violations)",
+      "Give concrete update, delete, insert anomaly examples",
+      "Know when 3NF and BCNF give different decompositions (Land Registry)"
+    ],
+    "must_know_terms": ["1NF", "2NF", "3NF", "partial dependency", "transitive dependency", "anomaly", "update anomaly", "delete anomaly", "insert anomaly"],
+    "common_mistakes": [
+      "Confusing partial dependency (part of composite key → non-prime) with transitive (non-prime → non-prime)",
+      "Not checking 2NF before 3NF",
+      "Vague anomaly descriptions — must be row-level specific",
+      "Missing that Area→DevAddress violates BCNF but NOT 3NF"
+    ],
+    "distinction_insight": "Land Registry 3NF vs BCNF: Area → DeveloperAddress — in 3NF this is ALLOWED because DeveloperAddress IS a prime attribute. In BCNF this is FORBIDDEN because Area is not a superkey. This single example is the clearest demonstration of the 3NF/BCNF difference and is directly from the Gunturi lecture notes.",
+    "model_paragraph": "Hospital schema: PatientNHSNumber → PatientName, PatientDOB is a partial dependency (NHSNumber alone determines name/DOB, but the full key also includes DateTimeAdmission, MedicationName, Symptom). PrimaryPhysician → PhysicianExpertise is a transitive dependency — PhysicianExpertise is determined by PrimaryPhysician, which is not a superkey.",
+    "notebooklm_plain_english": "Partial dependency (2NF): imagine a table where the key is (StudentID, CourseID) but StudentName depends only on StudentID. The student's name has nothing to do with the course — it's 'partially' dependent on just one part of the key. Fix: pull StudentName into its own Student table. Transitive dependency (3NF): A → B → C where A is the key, B is not a superkey, and C is not prime. Fix: pull B → C into its own table.",
+    "linked_questions": ["norm_q2", "norm_q4", "norm_q5"]
+  },
+  {
+    "id": "bcnf",
+    "name": "BCNF: Boyce-Codd Normal Form",
+    "priority": "Must-Master",
+    "exam_weight": "Very High",
+    "definition": "A relation is in BCNF if, for every non-trivial functional dependency X → Y, X is a superkey. BCNF is stricter than 3NF — it eliminates ALL redundancy caused by FDs. Every BCNF relation is in 3NF, but not vice versa.",
+    "why_it_matters": "Mock Q3(e) explicitly requires BCNF decomposition of the library schema. Lab 9 is a full BCNF decomposition of the hospital schema. This is the single most-tested normalisation topic.",
+    "common_exam_tasks": [
+      "Decompose Library schema into BCNF (mock Q3)",
+      "Decompose Hospital Inpatient schema into BCNF (Lab 9)",
+      "Decompose Land Registry into BCNF showing difference from 3NF",
+      "Verify all resulting relations are in BCNF"
+    ],
+    "must_know_terms": ["BCNF", "superkey", "non-trivial FD", "decomposition", "lossless join", "dependency preservation"],
+    "common_mistakes": [
+      "Stopping decomposition after one step — always check each resulting relation",
+      "Decomposing incorrectly — new relation must contain BOTH determinant and all dependents",
+      "Not verifying resulting relations are in BCNF",
+      "Missing the PrimaryPhysician → Expertise transitive FD in the hospital schema"
+    ],
+    "distinction_insight": "BCNF may not preserve all FDs (unlike 3NF). Distinction answer: 'The decomposition achieves BCNF and eliminates redundancy, but note that the FD Area→DeveloperAddress is no longer enforced in a single relation — enforcing it now requires a JOIN.' This trade-off acknowledgement is what separates 80-level from 90-level answers.",
+    "model_paragraph": "Hospital BCNF decomposition produces 6 tables: Patient, Admission, PhysicianExpertise, Discharge, Medication, Symptom. The transitive FD PrimaryPhysician → PhysicianExpertise requires a separate PhysicianExpertise table because PrimaryPhysician is not a superkey of the Admission relation.",
+    "notebooklm_plain_english": "BCNF says: 'Every functional dependency must be driven by a superkey — no exceptions.' If any FD breaks this rule, you split: take the FD's left side and right side into a new table (with the left side as PK), and remove the right side from the original. Repeat until every table passes the check. Think of it as: 'anything that determines something must be a full identifier for that table.'",
+    "linked_questions": ["norm_q1", "norm_q2", "norm_q4", "norm_q5"]
+  },
+  {
+    "id": "anomalies_redundancy",
+    "name": "Anomalies and Redundancy",
+    "priority": "Must-Master",
+    "exam_weight": "High",
+    "definition": "Redundancy is the storage of the same logical fact in multiple places. Anomalies are problems caused by redundancy: update anomalies (inconsistency when a fact changes), delete anomalies (losing facts unintentionally), and insert anomalies (inability to insert a fact without unrelated data).",
+    "why_it_matters": "Mock Q3(a)(b)(c) and Q4(a) all test anomaly identification. Students who describe anomalies vaguely lose marks that are easy to earn with concrete examples.",
+    "common_exam_tasks": [
+      "Give two examples of redundancy in the library schema (Q3a)",
+      "Give two examples of delete anomalies (Q3b)",
+      "Comment on update performance bottlenecks (Q3c)"
+    ],
+    "must_know_terms": ["redundancy", "update anomaly", "delete anomaly", "insert anomaly", "normalisation"],
+    "common_mistakes": [
+      "Describing anomalies at concept level without concrete row-level examples",
+      "Confusing redundancy (repeated data) with anomalies (problems caused by redundancy)",
+      "Giving only one example when two are requested"
+    ],
+    "distinction_insight": "Always give a concrete scenario: 'If the module leader for ReadingList101 changes, every row in the flat table containing ReadingList101 must be updated. If even one row is missed, the database contains contradictory data.' This specificity is what earns marks.",
+    "model_paragraph": "Delete anomaly in the library schema: if a book appears on only one reading list and that membership row is deleted, the book's title, author, and publisher information is also lost — even if the physical book still exists in the library catalogue. This occurs because book metadata and reading list membership are co-located in the same row.",
+    "notebooklm_plain_english": "Redundancy = same fact stored in multiple places. Update anomaly = you update one copy but forget another — now you have contradictory data. Delete anomaly = you delete a row for one reason and accidentally destroy a completely different piece of information. Insert anomaly = you can't record fact A without also recording fact B, even if B doesn't exist yet. The fix is always the same: separate different 'facts' (concepts) into separate tables.",
+    "linked_questions": ["norm_q1", "norm_q3"]
+  },
+  {
+    "id": "constraints_indexes_triggers",
+    "name": "Constraints, Indexes and Triggers",
+    "priority": "Must-Master",
+    "exam_weight": "High",
+    "definition": "Constraints enforce integrity rules at schema level (PRIMARY KEY, FOREIGN KEY, NOT NULL, UNIQUE, CHECK). Indexes speed up retrieval. Triggers are procedural code that execute automatically in response to data events.",
+    "why_it_matters": "Mock Q2(b) explicitly requires PKs, FKs, check constraints, indexes, and triggers. Lab 6 covers real trigger creation. The trigger-vs-constraint distinction is a standard examiner question.",
+    "common_exam_tasks": [
+      "Specify PKs and FKs for the hospital schema",
+      "Recommend CHECK constraints for domain validation",
+      "Recommend indexes on FK columns used in frequent joins",
+      "Write or describe triggers for BEFORE INSERT temporal constraints and AFTER UPDATE auditing"
+    ],
+    "must_know_terms": ["PRIMARY KEY", "FOREIGN KEY", "NOT NULL", "UNIQUE", "CHECK", "index", "B-tree index", "trigger", "BEFORE INSERT", "AFTER UPDATE", "OLD", "NEW"],
+    "common_mistakes": [
+      "Recommending an index on every column — indexes slow down writes",
+      "Not recommending an index on FK columns used in joins",
+      "Using CHECK for cross-row rules — use a trigger",
+      "Not specifying ON DELETE behaviour for foreign keys"
+    ],
+    "distinction_insight": "In Lab 6: triggers use OLD.column (pre-change values) and NEW.column (post-change values). AFTER UPDATE on MovieContract uses OLD.amountpaid to archive the previous value. BEFORE INSERT on AttendingPhysician uses a query against existing rows to enforce the temporal 1:1 constraint. The justification is always: 'CHECK can only see the current row; this rule requires examining other rows, therefore a trigger is mandatory.'",
+    "model_paragraph": "Trigger: BEFORE INSERT on AttendingPhysician — verify PhysicianID has no existing row where EndDate IS NULL or EndDate > CURRENT_DATE (no current assignment). A CHECK constraint cannot enforce this because it can only access the current row being inserted, not other rows in the table.",
+    "notebooklm_plain_english": "Constraints are the passive rules baked into the schema — they enforce rules automatically. An index is like a book's index: it speeds up finding rows without scanning the entire table. A trigger is an active watchdog — when a specific event (INSERT, UPDATE, DELETE) happens, the trigger fires and runs code. Use triggers when you need to check other tables or other rows, do audit logging, or enforce complex multi-step business rules that constraints can't express.",
+    "linked_questions": ["er_q2", "sql_q16"]
+  },
+  {
+    "id": "transactions_acid",
+    "name": "Transactions and ACID Properties",
+    "priority": "Must-Master",
+    "exam_weight": "High",
+    "definition": "A transaction is a sequence of SQL operations treated as a single logical unit (BEGIN → COMMIT or ROLLBACK). ACID: Atomicity (all-or-nothing), Consistency (valid state to valid state), Isolation (transactions appear independent), Durability (committed changes survive failures).",
+    "why_it_matters": "Q4 of the mock exam tests transaction-aware schema design. Lab 8 requires writing a complete multi-table transaction for the rental agency. The examiner tests whether students can apply ACID to concrete scenarios.",
+    "common_exam_tasks": [
+      "Explain why rent payment must be one transaction",
+      "Design and write the rental agency transaction (Lab 8)",
+      "Define ACID with scenario-specific examples",
+      "Explain ROLLBACK mechanism for Atomicity"
+    ],
+    "must_know_terms": ["transaction", "BEGIN", "COMMIT", "ROLLBACK", "Atomicity", "Consistency", "Isolation", "Durability", "write-ahead log", "WAL"],
+    "common_mistakes": [
+      "Defining ACID in the abstract without scenario application",
+      "Confusing Isolation with Consistency",
+      "Not mentioning ROLLBACK for Atomicity",
+      "Wrong percentage arithmetic in the rental transaction (10% of 10000 = 1000)"
+    ],
+    "distinction_insight": "Atomicity is achieved by the write-ahead log (WAL). Durability is also achieved by WAL — but specifically by flushing it to persistent storage BEFORE acknowledging COMMIT. These are two separate mechanisms for two separate ACID properties, both using the same infrastructure but for different purposes. Mentioning this earns distinction marks.",
+    "model_paragraph": "The rental agency transaction: BEGIN; UPDATE rent_paid SET AmountPaid=0 WHERE PropertyID=100; INSERT INTO agency VALUES(100, date('now'), 1000); INSERT INTO landlord VALUES(100, 2000, date('now'), 8000); INSERT INTO mortgage VALUES(2000, 'Lloyds', date('now'), 7200); UPDATE landlord SET AmountPaid=800 WHERE PropertyID=100; INSERT INTO estate VALUES('Persimmon', 100, 1000, date('now')); COMMIT;",
+    "notebooklm_plain_english": "A transaction is a 'sealed capsule' for database operations. BEGIN seals it — everything inside runs in total isolation as a single indivisible unit. COMMIT opens the safe door — all changes become permanent and visible. ROLLBACK opens the trapdoor — everything inside is instantly reverted, as if it never happened. Before transactions, databases faced two threats: concurrency collisions (operations overwriting each other) and crash vulnerabilities (half-written updates corrupting state).",
+    "linked_questions": ["tx_q1", "tx_q2", "tx_q3"]
+  },
+  {
+    "id": "concurrency",
+    "name": "Concurrency, Conflicts and Isolation",
+    "priority": "Must-Master",
+    "exam_weight": "High",
+    "definition": "Concurrency occurs when multiple transactions access the database simultaneously. Conflicts arise when two transactions access the same data item and at least one is a write. Four levels: attribute-level, tuple-level, table-level, multi-statement.",
+    "why_it_matters": "Mock Q4(a) explicitly tests concurrency in the grocery store. The examiner asks which operations conflict and why. Most students incorrectly claim all simultaneous access conflicts.",
+    "common_exam_tasks": [
+      "Identify conflict cases in the grocery store schema",
+      "Explain the four levels of concurrent access inconsistency",
+      "Link flat schema design to lock contention",
+      "Propose normalised schema to reduce bottlenecks"
+    ],
+    "must_know_terms": ["concurrency", "conflict", "serializable", "isolation", "read-write conflict", "write-write conflict", "interleaving", "locking", "Get-Modify-Put"],
+    "common_mistakes": [
+      "Claiming ALL concurrent transactions conflict — read-read is never a conflict",
+      "Not explaining the Get-Modify-Put mechanism for attribute/tuple level",
+      "Not linking flat table design to page-level lock contention"
+    ],
+    "distinction_insight": "The 'blast radius of concurrent chaos' escalates: attribute-level (one cell corrupted) → tuple-level (one row corrupted) → table-level (cross-table logic corrupted) → multi-statement (macro-inconsistency across tables, e.g., duplicated archived records). Each level requires a larger-scope transaction or isolation mechanism to prevent. Naming the levels precisely earns marks.",
+    "model_paragraph": "In the flat grocery schema, two customers buying the same product create a write-write conflict on the same Inventory row. Two customers buying different products may still block under page-level locking. Decomposing into Category, Product, and Inventory tables allows row-level locks on Inventory — a purchase of ProductA locks only that row, leaving ProductB's row free for concurrent updates.",
+    "notebooklm_plain_english": "Concurrent chaos happens because database operations are not atomic at the machine level — they are Get (read), Modify (compute new value), Put (write back). If two users both Get the same value, both Modify it, and both Put — the last Put wins and the first user's change is lost. This is why isolation is needed: to make each transaction's Get-Modify-Put appear instantaneous from other transactions' perspectives. Read-read never conflicts because no modification occurs.",
+    "linked_questions": ["tx_q4", "tx_q5", "norm_q3"]
+  }
+]

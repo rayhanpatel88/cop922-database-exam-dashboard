@@ -1,0 +1,106 @@
+[
+  {
+    "id": "wvs1",
+    "question": "What is a transaction and why is it needed?",
+    "topic": "Transactions",
+    "weak_answer": {
+      "grade": "Below 60",
+      "text": "A transaction is a group of SQL queries. It is needed to keep data safe and make sure everything works properly.",
+      "problems": [
+        "Defines transaction too vaguely — 'group of queries' misses the all-or-nothing guarantee",
+        "'Keep data safe' is meaningless without specifying what risk is being addressed",
+        "No mention of BEGIN, COMMIT, or ROLLBACK",
+        "No ACID properties mentioned",
+        "No scenario or example",
+        "No technical terminology"
+      ]
+    },
+    "pass_answer": {
+      "grade": "60-69",
+      "text": "A transaction is a set of SQL operations that are treated as one unit. Using BEGIN and COMMIT ensures all operations succeed together. If something goes wrong, ROLLBACK undoes the changes. This ensures the data stays consistent.",
+      "strengths": ["Mentions BEGIN, COMMIT, ROLLBACK", "Mentions consistency"],
+      "weaknesses": ["No ACID acronym or definition of each property", "No specific scenario example", "Does not explain what 'something goes wrong' means mechanically"]
+    },
+    "good_answer": {
+      "grade": "70-79",
+      "text": "A transaction is a sequence of SQL operations treated as a single logical unit (BEGIN...COMMIT or ROLLBACK). Transactions guarantee ACID properties: Atomicity (all-or-nothing), Consistency (valid state to valid state), Isolation (transactions appear independent), and Durability (committed changes persist). For example, a rent payment requires debiting the tenant and crediting the landlord — if the system crashes between these two steps without a transaction, only the debit occurs, leaving the database inconsistent. A transaction wraps both operations so that ROLLBACK undoes the debit if the credit cannot complete.",
+      "strengths": ["All ACID properties named and defined", "Concrete scenario example", "Explains the failure risk explicitly", "Mentions ROLLBACK mechanism"],
+      "weaknesses": ["Doesn't mention HOW Atomicity is achieved (write-ahead log)", "Doesn't distinguish which subsystem handles concurrency vs failures"]
+    },
+    "distinction_answer": {
+      "grade": "90+",
+      "text": "A transaction is a sequence of one or more SQL operations executed as a single, indivisible logical unit (BEGIN → operations → COMMIT or ROLLBACK). Transactions address two independent motivations: (1) concurrent database access — ensuring transactions appear isolated from each other; (2) system failures — ensuring changes are either fully applied or fully undone on recovery.\n\nTransactions guarantee four ACID properties:\n- Atomicity: all-or-nothing execution. If the system crashes mid-transaction, the write-ahead log (WAL) allows the DBMS to UNDO uncommitted operations on recovery.\n- Consistency: the database moves from one valid state to another, respecting all integrity constraints.\n- Isolation: concurrent transactions appear to run serially — no transaction sees another's intermediate state. Achieved by concurrency control.\n- Durability: committed changes survive system failures. Achieved by flushing the WAL to persistent storage before acknowledging COMMIT.\n\nFor the rent payment scenario: without a transaction, a crash after debiting the tenant but before crediting the landlord leaves money absent from both accounts — an inconsistency the schema constraints cannot detect. Wrapping both operations in a transaction guarantees that ROLLBACK restores the tenant's debit if the credit cannot be completed, maintaining financial integrity.",
+      "strengths": [
+        "Both motivations for transactions stated",
+        "All ACID properties defined precisely",
+        "Mechanism stated for Atomicity (WAL) and Durability (WAL flush)",
+        "Mechanism stated for Isolation (concurrency control)",
+        "Scenario applied precisely with specific failure case described",
+        "Examiner-level precision throughout"
+      ]
+    }
+  },
+  {
+    "id": "wvs2",
+    "question": "What is BCNF and how do you decompose a relation into it?",
+    "topic": "BCNF Normalisation",
+    "weak_answer": {
+      "grade": "Below 60",
+      "text": "BCNF stands for Boyce-Codd Normal Form. A relation is in BCNF if it does not have any redundancy. To normalise it, you split the table into smaller tables.",
+      "problems": [
+        "Definition is wrong — BCNF is defined in terms of FDs and superkeys, not just 'no redundancy'",
+        "No mention of functional dependencies",
+        "No mention of superkey",
+        "No step-by-step decomposition method",
+        "No example"
+      ]
+    },
+    "pass_answer": {
+      "grade": "60-69",
+      "text": "BCNF stands for Boyce-Codd Normal Form. A relation is in BCNF if for every functional dependency X → Y, X is a superkey. To decompose: find a violating FD, create a new relation with that FD's attributes, and remove the dependent from the original relation. Repeat until all relations are in BCNF.",
+      "strengths": ["Correct definition", "Correct high-level decomposition method"],
+      "weaknesses": ["No example applied", "No explanation of what a superkey is", "No mention of anomalies that BCNF eliminates", "No mention of the lossless join property"]
+    },
+    "distinction_answer": {
+      "grade": "90+",
+      "text": "A relation R is in Boyce-Codd Normal Form (BCNF) if, for every non-trivial functional dependency X → Y in R, X is a superkey of R (i.e., X functionally determines all attributes in R). BCNF is stricter than 3NF: it allows no exception for prime attributes.\n\nDecomposition algorithm:\n1. List all FDs in R.\n2. Identify any FD X → Y where X is not a superkey (a BCNF violation).\n3. Decompose: create R1(X ∪ Y) with PK X, and R2(R − Y + X) retaining the key.\n4. Repeat on each resulting relation until no violations remain.\n\nExample (Land Registry): Area → DeveloperAddress violates BCNF (Area is not a superkey). Decompose into: AreaDeveloper(Area, DeveloperAddress) — PK: Area; and Property(TitleNumber, PlotNumber, Area) — PK: TitleNumber. Check Property: no remaining FD has a non-superkey determinant. Both are in BCNF.\n\nBCNF eliminates all redundancy caused by FDs: DeveloperAddress is now stored once per area, not once per property. This removes the update anomaly (changing an address requires updating one row) and the delete anomaly (deleting all properties in an area does not lose the developer-area mapping).\n\nNote: BCNF decomposition may not always preserve all FDs (unlike 3NF). If dependency preservation is required, 3NF may be preferred as a decomposition target.",
+      "strengths": [
+        "Precise formal definition",
+        "Step-by-step algorithm",
+        "Concrete example from lecture material",
+        "Verifies resulting relations are in BCNF",
+        "Explains which anomalies are eliminated and why",
+        "Acknowledges BCNF vs 3NF trade-off on dependency preservation"
+      ]
+    }
+  },
+  {
+    "id": "wvs3",
+    "question": "When does a concurrency conflict arise? What are the performance implications for the grocery store schema?",
+    "topic": "Concurrency, Performance",
+    "weak_answer": {
+      "grade": "Below 60",
+      "text": "Conflicts happen when many people use the database at the same time. The grocery store will have problems if too many people shop simultaneously.",
+      "problems": [
+        "No definition of conflict (requires same data item + at least one write)",
+        "Incorrect: not ALL simultaneous access causes conflicts — read-read does not",
+        "No technical terms: locking, concurrency, isolation",
+        "No specific reference to the grocery store schema structure",
+        "No proposed solution"
+      ]
+    },
+    "distinction_answer": {
+      "grade": "90+",
+      "text": "A concurrency conflict arises when two transactions access the same data item and at least one performs a write. Specifically: write-write conflicts (both update the same row), and read-write conflicts (one reads while another writes), may lead to inconsistent results if not managed by the DBMS. Read-read operations never conflict.\n\nIn the flat grocery store schema Inventory(Category, SubCategory, ProductName, QuantityOnShelf):\n- When Customer A purchases 'Arla Skimmed Milk' and Customer B purchases the same product simultaneously, they create a write-write conflict on the same row — only one update may survive if the DBMS does not properly serialise the transactions.\n- Even if A and B purchase different products (e.g., milk and pasta sauce), if those products are stored on the same data page, page-level locking causes A's transaction to block B's, even though there is no logical conflict.\n- The flat table amplifies this: all category hierarchy data (Category, SubCategory) is mixed with the write-heavy QuantityOnShelf column, ensuring that even read-only browse queries compete with inventory updates.\n\nReorganisation: decompose into Category(CategoryID, Name), SubCategory(SubCategoryID, Name, CategoryID), Product(ProductID, Name, SubCategoryID), Inventory(ProductID, QuantityOnShelf). This achieves row-level lock isolation on Inventory — a purchase of ProductA locks only that row, leaving ProductB's row entirely free for concurrent updates. Browse queries on Category/Product are read-only and do not block Inventory writes.",
+      "strengths": [
+        "Precise definition of conflict with condition (at least one write)",
+        "Correctly states read-read is not a conflict",
+        "Applies to the specific grocery schema",
+        "Distinguishes row-level vs page-level locking effects",
+        "Identifies the mixed-concern problem with the flat schema",
+        "Proposes a concrete normalised schema",
+        "Explains HOW the decomposition reduces contention"
+      ]
+    }
+  }
+]

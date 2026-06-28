@@ -1,0 +1,64 @@
+/* COP 922 Database Exam Dashboard — Academic Clean Style */
+
+/* Main font and spacing */
+html, body, [class*="css"] {
+    font-family: 'Source Sans Pro', -apple-system, sans-serif;
+}
+
+/* Sidebar styling */
+.css-1d391kg {
+    background-color: #1e3a5f;
+}
+
+/* Metric value styling */
+[data-testid="metric-container"] {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 12px;
+}
+
+/* Code blocks — SQL */
+code {
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.88em;
+    background: #f1f3f5;
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+
+/* Expander headers */
+details summary {
+    font-weight: 600;
+    font-size: 1.02em;
+}
+
+/* Dataframe header */
+[data-testid="stDataFrame"] thead th {
+    background-color: #1e3a5f;
+    color: white;
+    font-weight: 700;
+}
+
+/* Remove default padding on expanders for tighter layout */
+.streamlit-expanderContent {
+    padding-top: 8px;
+}
+
+/* Table borders */
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+th, td {
+    border: 1px solid #dee2e6;
+    padding: 8px 12px;
+    text-align: left;
+}
+th {
+    background-color: #1e3a5f;
+    color: white;
+}
+tr:nth-child(even) {
+    background-color: #f8f9fa;
+}

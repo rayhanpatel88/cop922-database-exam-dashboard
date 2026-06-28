@@ -1,0 +1,140 @@
+{
+  "priority_table": {
+    "must_master": [
+      {"topic": "SQL: LEFT JOIN + COALESCE", "why": "Mock Q1(a) is exactly this pattern. Losing marks here is avoidable."},
+      {"topic": "SQL: COUNT DISTINCT vs COUNT(*)", "why": "Mock Q1(e). Most students write COUNT(*) and lose marks silently."},
+      {"topic": "SQL: UPDATE with arithmetic", "why": "Mock Q1(d). Common errors in percentage calculation."},
+      {"topic": "SQL: Multi-table JOIN", "why": "Every SQL question involves 2-3 table joins."},
+      {"topic": "SQL: Correlated subqueries / EXISTS", "why": "Lab extended questions. High examiner value."},
+      {"topic": "ER Diagrams: entities, cardinalities, participation", "why": "Mock Q2(a) is the full ER question — high mark value."},
+      {"topic": "ER-to-Schema: PKs, FKs, constraints, indexes, triggers", "why": "Mock Q2(b) — students who skip triggers lose easy marks."},
+      {"topic": "Temporal relationships: start/end date as relationship attributes", "why": "Mock Q2 hospital scenario. Commonly missed."},
+      {"topic": "Functional Dependencies: identify all FDs", "why": "Foundation of Q3 and Q4 normalisation questions."},
+      {"topic": "Candidate Keys: identify and verify minimality", "why": "Required before any normalisation answer."},
+      {"topic": "BCNF: definition and decomposition", "why": "Mock Q3(e) is BCNF decomposition. Mock Q4 implicitly requires it."},
+      {"topic": "Anomalies: concrete row-level examples", "why": "Mock Q3(a)(b)(c) — vague answers score poorly."},
+      {"topic": "Transactions: ACID with scenario application", "why": "Mock Q4(a) — definitions without scenarios lose marks."},
+      {"topic": "Concurrency: conflict definition and conflict cases", "why": "Mock Q4(a) — incorrect claim that all access conflicts."},
+      {"topic": "Performance: schema design to reduce lock contention", "why": "Mock Q4(b) — high-value design question."}
+    ],
+    "medium_priority": [
+      {"topic": "SQL: GROUP BY and HAVING", "why": "Tested in aggregation questions. Core skill."},
+      {"topic": "SQL: Nested subqueries in WHERE", "why": "Lab extended questions."},
+      {"topic": "SQL interpretation (reading existing SQL)", "why": "Mock Q1(f) — requires conceptual understanding, not just writing."},
+      {"topic": "2NF vs 3NF differences", "why": "May appear as a definitions question."},
+      {"topic": "Partial vs transitive dependencies", "why": "Must distinguish these correctly in normalisation answers."},
+      {"topic": "Redundancy examples with specific scenarios", "why": "Always asked alongside anomalies."}
+    ],
+    "lower_priority": [
+      {"topic": "Relational algebra", "why": "Week 1-2 content — may not be heavily tested in resit."},
+      {"topic": "Specific isolation levels (READ COMMITTED, SERIALIZABLE)", "why": "Distinction-level addition; not the primary focus."},
+      {"topic": "1NF definition", "why": "Easy marks but rarely the focus of complex questions."}
+    ]
+  },
+  "what_separates_grade_levels": {
+    "below_60": [
+      "Vague definitions without technical terminology",
+      "No scenario application — answers general concepts only",
+      "SQL syntax errors (missing GROUP BY, wrong JOIN type)",
+      "Anomaly descriptions without concrete row-level examples",
+      "Missing sub-parts of multi-part questions"
+    ],
+    "60_69": [
+      "Correct definitions but no scenario application",
+      "SQL mostly correct but missing COALESCE or COUNT DISTINCT",
+      "Anomalies described but vaguely (not concrete)",
+      "BCNF defined correctly but decomposition incomplete",
+      "ACID properties listed but not applied"
+    ],
+    "70_79": [
+      "Definitions correct with some scenario application",
+      "SQL correct including JOIN type justification",
+      "Concrete anomaly examples with row-level detail",
+      "BCNF decomposition complete",
+      "ACID applied to scenario"
+    ],
+    "80_89": [
+      "All of 70-79 plus evaluation of trade-offs",
+      "SQL answers include justification of design choices",
+      "Assumptions explicitly stated in ER/schema questions",
+      "Trigger justifications given (why constraint insufficient)",
+      "BCNF answer acknowledges dependency preservation trade-off"
+    ],
+    "90_plus": [
+      "Mechanistic explanations: WAL for Atomicity, concurrency control for Isolation",
+      "BCNF: mentions lossless join property and FD preservation trade-off",
+      "Concurrency: links schema design to lock granularity",
+      "SQL: explains WHY each clause/join type was chosen",
+      "ER: every assumption explicitly stated and justified",
+      "Trigger vs constraint distinction with clear justification",
+      "Every answer complete, structured, and exam-ready"
+    ]
+  },
+  "what_earns_marks": [
+    "Correct technical terminology used precisely",
+    "Concrete scenario examples (not just abstract definitions)",
+    "Explicit assumptions stated for design questions",
+    "Justifications for design choices (WHY, not just WHAT)",
+    "Complete answers (no sub-parts skipped)",
+    "Structured answers with clear labels/headings"
+  ],
+  "common_mark_losses": [
+    "INNER JOIN when LEFT JOIN is required (silent — no error, wrong results)",
+    "COUNT(*) when COUNT(DISTINCT col) is required",
+    "Missing COALESCE when 0 is required instead of NULL",
+    "Missing WHERE clause on UPDATE (dangerous — updates all rows)",
+    "Anomaly descriptions too vague: 'data might be lost'",
+    "BCNF definition confused with 3NF",
+    "Not verifying resulting relations after BCNF decomposition",
+    "ACID properties defined but not applied to the scenario",
+    "ER diagram missing relationship attributes (start/end dates)",
+    "Schema missing triggers where constraints are insufficient",
+    "Not stating assumptions in ER/schema design questions"
+  ],
+  "final_24hr": {
+    "morning": {
+      "time": "2-3 hours",
+      "tasks": [
+        "Rewrite the mock exam SQL answers from memory (no looking)",
+        "Rewrite BCNF decomposition for Library schema from memory",
+        "Rewrite ACID definitions with the rent payment scenario",
+        "Redraw the hospital ER diagram from memory"
+      ]
+    },
+    "afternoon": {
+      "time": "2-3 hours",
+      "tasks": [
+        "Complete one full timed mock exam attempt (90 minutes)",
+        "Use the checklists to self-mark your answers",
+        "Identify any remaining weak areas from the checklist score",
+        "Review model answers for the weakest 2 topics only"
+      ]
+    },
+    "evening": {
+      "time": "1-2 hours",
+      "tasks": [
+        "Flashcard drill: BCNF definition, ACID definitions, conflict definition, LEFT JOIN justification",
+        "Rewrite one SQL question (the hardest you encountered today) from memory",
+        "Read through the mark-maximising checklists once",
+        "Prepare the key sentences you will write in the exam (anomaly examples, ACID application)"
+      ]
+    },
+    "exam_morning": {
+      "tasks": [
+        "Read ALL questions before answering any",
+        "Identify highest-confidence questions and answer those first",
+        "For each question: define → apply to scenario → evaluate",
+        "Check SQL: JOIN type, COALESCE, COUNT DISTINCT, GROUP BY, WHERE vs HAVING",
+        "For ER: state assumptions explicitly before drawing",
+        "For normalisation: list FDs first, then candidate keys, then decompose",
+        "For transactions: name ACID, apply to scenario, mention ROLLBACK mechanism"
+      ]
+    },
+    "do_not_do": [
+      "Do not start new topics in the final 24 hours",
+      "Do not read lecture slides passively — only active recall",
+      "Do not spend more than 30 minutes on any single topic you're weak on",
+      "Do not leave any exam question entirely blank — always define and attempt"
+    ]
+  }
+}

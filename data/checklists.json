@@ -1,0 +1,123 @@
+{
+  "universal": {
+    "title": "Universal Answer Checklist",
+    "description": "Apply to every exam question before moving on.",
+    "items": [
+      "I have read the question carefully and answered exactly what was asked",
+      "I have defined the key concept/term used in the question",
+      "I have used correct technical terminology throughout",
+      "I have applied the concept to the specific scenario in the question",
+      "I have included a concrete example or illustration",
+      "I have included constraints, assumptions, or limitations where relevant",
+      "I have evaluated trade-offs where the question asks to 'discuss', 'compare', or 'evaluate'",
+      "I have answered every sub-part of the question",
+      "My answer is legible and structured with clear headings or labels"
+    ]
+  },
+  "sql": {
+    "title": "SQL Writing Checklist",
+    "description": "Apply to every SQL query question.",
+    "items": [
+      "SELECT: correct columns selected, no extras, no missing",
+      "FROM: correct table(s) specified",
+      "JOIN type correct: INNER for matching rows only, LEFT for all rows from left table",
+      "JOIN condition correct: FK = PK, not FK = FK",
+      "WHERE clause: correct filter applied at row level",
+      "GROUP BY: present if using an aggregate function with a non-aggregated column",
+      "HAVING: used for group-level filter (not WHERE)",
+      "Aggregate function correct: SUM, COUNT(*), COUNT(DISTINCT col), AVG",
+      "COALESCE used if the question specifies '0 when no match'",
+      "DISTINCT used if unique entities are required",
+      "Table aliases used consistently when multiple tables present",
+      "Column names are unambiguous (qualified with table alias where needed)",
+      "String literals in single quotes: WHERE name = 'Gunturi'",
+      "Arithmetic correct: * 1.10 for 10% increase, not + 10 or + 0.10",
+      "UPDATE has WHERE clause (missing WHERE updates all rows)",
+      "Semicolon at end of statement"
+    ]
+  },
+  "er_diagram": {
+    "title": "ER Diagram Checklist",
+    "description": "Apply to every ER design question.",
+    "items": [
+      "All entities from the scenario are identified (rectangles with names)",
+      "Each entity has a primary key attribute identified (underlined in ER notation)",
+      "All relevant attributes are assigned to the correct entity",
+      "All relationships are identified (diamonds) with meaningful names",
+      "Cardinality is specified for each relationship (1:1, 1:M, M:N)",
+      "Participation is specified: total (double line) or partial (single line)",
+      "Relationship attributes are included where applicable (e.g., start/end dates)",
+      "Temporal constraints are captured (e.g., assignment periods)",
+      "No attribute is stored in the wrong entity (e.g., ward attributes on physician)",
+      "Assumptions are clearly stated for any ambiguous business rule",
+      "No redundant entities that should be attributes"
+    ]
+  },
+  "schema": {
+    "title": "Relational Schema Checklist",
+    "description": "Apply to every schema conversion or design question.",
+    "items": [
+      "Every entity maps to a table",
+      "Every M:N relationship maps to a bridge table with composite PK",
+      "1:M relationships have FK on the 'many' side",
+      "Primary keys are specified for all tables",
+      "Foreign keys are specified with correct references",
+      "NOT NULL on all mandatory foreign keys (total participation)",
+      "UNIQUE constraints on natural unique identifiers (e.g., NI number, licence number)",
+      "CHECK constraints on domain restrictions (e.g., NumBeds > 0, EndDate > StartDate)",
+      "Relationship attributes (start_date, end_date) included in bridge/associative tables",
+      "At least one index recommended on FK columns used in frequent joins",
+      "Triggers recommended for business rules that cannot be expressed as single-row constraints",
+      "Trigger justification given: why a constraint is insufficient",
+      "Assumptions stated clearly"
+    ]
+  },
+  "normalisation": {
+    "title": "Normalisation Checklist",
+    "description": "Apply to every normalisation question. Follow this order.",
+    "items": [
+      "Step 1: List ALL functional dependencies from the business description",
+      "Step 2: Identify ALL candidate keys (minimal sets that determine all attributes)",
+      "Step 3: Identify prime attributes (members of any candidate key)",
+      "Step 4: Identify non-prime attributes (not in any candidate key)",
+      "Step 5: Check 1NF — are all values atomic? No repeating groups?",
+      "Step 6: Check 2NF — do any non-prime attributes partially depend on a composite candidate key?",
+      "Step 7: Check 3NF — do any non-prime attributes transitively depend on the key via another non-prime?",
+      "Step 8: Check BCNF — for every FD X→Y, is X a superkey? (No exception for prime attributes)",
+      "Anomaly identification: give CONCRETE row-level examples for update, delete, insert anomalies",
+      "Decomposition: each new relation must include the FD's determinant AND its dependents",
+      "After each decomposition step: verify the resulting relations are also in BCNF",
+      "State WHY the decomposition is better (what anomaly is eliminated)"
+    ]
+  },
+  "transactions": {
+    "title": "Transactions & Concurrency Checklist",
+    "description": "Apply to any transaction or concurrency question.",
+    "items": [
+      "Defined transaction as a sequence of operations treated as a unit (BEGIN...COMMIT/ROLLBACK)",
+      "Stated all four ACID properties by name",
+      "Applied each ACID property to the specific scenario",
+      "Explained what happens WITHOUT a transaction (the failure scenario)",
+      "Mentioned ROLLBACK as the mechanism for Atomicity after failure",
+      "Mentioned write-ahead log (WAL) for Durability (distinction-level)",
+      "For concurrency: stated which transactions conflict and why",
+      "Correctly applied: conflict = same data item + at least one write",
+      "Correctly stated: read-read is NOT a conflict",
+      "For performance: linked schema design to lock granularity"
+    ]
+  },
+  "critical_evaluation": {
+    "title": "Critical/Evaluation Answer Checklist",
+    "description": "Apply to 'discuss', 'evaluate', 'compare', 'critically analyse' questions.",
+    "items": [
+      "Opened with a clear definition or statement of the concept",
+      "Explained at least two ADVANTAGES with concrete examples",
+      "Explained at least two DISADVANTAGES or limitations",
+      "Compared to an alternative approach where relevant",
+      "Applied to the specific scenario in the question",
+      "Included a justified conclusion or recommendation",
+      "Used academic, examiner-friendly language throughout",
+      "Did not just list points — each point has a sentence of justification"
+    ]
+  }
+}

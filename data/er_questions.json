@@ -1,0 +1,175 @@
+[
+  {
+    "id": "er_q1",
+    "title": "Hospital Ward Management — Full ER + Schema",
+    "topic": "ER Design, Schema Conversion, Constraints, Triggers",
+    "difficulty": "Hard",
+    "source": "Mock Exam Q2",
+    "scenario": "Design a database for managing ward assignment of nurses and physicians in a large hospital.\n\nKey facts:\n1. Each hospital has several wards (Cardiology, A&E, etc.). Each ward has a location (building name) and number of beds.\n2. Each Physician has: NI number, Name, Employee ID, Expertise, Licence number, Licence expiry date.\n3. Each Nurse has: NI number, Name, Employee ID, Expertise, Licence number, Licence expiry date.\n4. Each ward has an Attending Physician (primary contact) for a time period (start/end date). At any time: one ward → one attending physician; one physician → at most one ward as attending. Every ward must have an attending physician.\n5. Each ward has a Head Nurse (primary care contact) for a time period (start/end date). Same 1:1 constraint. Every ward must have a head nurse.\n6. Wards can also have Support Staff (physicians and nurses) assigned for a time period. Support staff can be assigned to multiple wards simultaneously.",
+    "questions": [
+      "(a) Draw an ER diagram. Include all entities, relationships, cardinalities, participations, and relationship attributes. State all assumptions.",
+      "(b) Develop a relational schema. Specify PKs, FKs, check constraints, suggested indexes, and recommended triggers. State assumptions. Plain English is acceptable."
+    ],
+    "model_er": {
+      "entities": [
+        "Ward(WardName PK, BuildingName, NumBeds)",
+        "Physician(EmployeeID PK, NINumber UNIQUE, Name, Expertise, LicenceNumber, LicenceExpiryDate)",
+        "Nurse(EmployeeID PK, NINumber UNIQUE, Name, Expertise, LicenceNumber, LicenceExpiryDate)"
+      ],
+      "relationships": [
+        "AttendingPhysician: Ward — Physician (1:1, total from Ward side). Relationship attributes: StartDate, EndDate.",
+        "HeadNurse: Ward — Nurse (1:1, total from Ward side). Relationship attributes: StartDate, EndDate.",
+        "SupportPhysician: Ward — Physician (M:N, partial both sides). Relationship attributes: StartDate, EndDate.",
+        "SupportNurse: Ward — Nurse (M:N, partial both sides). Relationship attributes: StartDate, EndDate."
+      ],
+      "assumptions": [
+        "Physician and Nurse have separate EmployeeID spaces — modelled as separate entities despite similar attributes.",
+        "A physician cannot simultaneously be an attending physician and a support physician for the same ward.",
+        "Temporal constraints (1:1 at any point in time) are enforced by triggers, not just schema constraints.",
+        "Historical records are retained: when an attending physician changes, the old record gets an EndDate rather than being deleted.",
+        "NI number is unique within each role (physician or nurse) but may be shared between the two tables — assumption: NI numbers are globally unique."
+      ]
+    },
+    "model_schema": {
+      "tables": [
+        {
+          "name": "Ward",
+          "columns": "WardName VARCHAR(100), BuildingName VARCHAR(100), NumBeds INT",
+          "pk": "WardName",
+          "constraints": "NumBeds CHECK (NumBeds > 0)"
+        },
+        {
+          "name": "Physician",
+          "columns": "EmployeeID INT, NINumber VARCHAR(20), Name VARCHAR(100), Expertise VARCHAR(100), LicenceNumber VARCHAR(50), LicenceExpiryDate DATE",
+          "pk": "EmployeeID",
+          "constraints": "NINumber UNIQUE, LicenceExpiryDate must be in the future (CHECK or trigger)"
+        },
+        {
+          "name": "Nurse",
+          "columns": "EmployeeID INT, NINumber VARCHAR(20), Name VARCHAR(100), Expertise VARCHAR(100), LicenceNumber VARCHAR(50), LicenceExpiryDate DATE",
+          "pk": "EmployeeID",
+          "constraints": "NINumber UNIQUE, LicenceExpiryDate must be in the future"
+        },
+        {
+          "name": "AttendingPhysician",
+          "columns": "WardName VARCHAR(100), PhysicianID INT, StartDate DATE, EndDate DATE",
+          "pk": "(WardName, StartDate) — allows historical records",
+          "fk": "WardName → Ward, PhysicianID → Physician",
+          "constraints": "PhysicianID NOT NULL (every ward must have an attending physician). EndDate > StartDate (CHECK). Trigger to ensure physician is not currently attending another ward."
+        },
+        {
+          "name": "HeadNurse",
+          "columns": "WardName VARCHAR(100), NurseID INT, StartDate DATE, EndDate DATE",
+          "pk": "(WardName, StartDate)",
+          "fk": "WardName → Ward, NurseID → Nurse",
+          "constraints": "NurseID NOT NULL. Trigger to ensure nurse is not currently head nurse of another ward."
+        },
+        {
+          "name": "SupportPhysicianAssignment",
+          "columns": "WardName VARCHAR(100), PhysicianID INT, StartDate DATE, EndDate DATE",
+          "pk": "(WardName, PhysicianID, StartDate)",
+          "fk": "WardName → Ward, PhysicianID → Physician",
+          "constraints": "EndDate > StartDate (CHECK)"
+        },
+        {
+          "name": "SupportNurseAssignment",
+          "columns": "WardName VARCHAR(100), NurseID INT, StartDate DATE, EndDate DATE",
+          "pk": "(WardName, NurseID, StartDate)",
+          "fk": "WardName → Ward, NurseID → Nurse",
+          "constraints": "EndDate > StartDate (CHECK)"
+        }
+      ],
+      "indexes": [
+        "Index on AttendingPhysician(PhysicianID) — frequently queried to find physician's current ward",
+        "Index on AttendingPhysician(WardName, EndDate) — queried to find current attending physician for a ward",
+        "Index on HeadNurse(NurseID) — frequently queried",
+        "Index on SupportPhysicianAssignment(PhysicianID) — to find all wards a support physician is currently assigned to"
+      ],
+      "triggers": [
+        "BEFORE INSERT on AttendingPhysician: verify physician has no existing record with EndDate IS NULL or EndDate > CURRENT_DATE (no current attending assignment elsewhere)",
+        "BEFORE INSERT on HeadNurse: same logic for nurses",
+        "BEFORE INSERT on AttendingPhysician or HeadNurse: verify LicenceExpiryDate of the physician/nurse is not expired",
+        "AFTER UPDATE on AttendingPhysician (when EndDate is set): optionally log the change for audit"
+      ]
+    },
+    "checklist": [
+      "Identified Ward, Physician, Nurse as three distinct entities",
+      "Modelled AttendingPhysician and HeadNurse as separate 1:1 relationships with temporal attributes",
+      "Modelled SupportStaff as M:N relationships with temporal attributes",
+      "Marked total participation from Ward for AttendingPhysician and HeadNurse",
+      "Included start_date and end_date as relationship attributes",
+      "Stated assumptions clearly",
+      "Schema includes all 6+ tables with correct PKs and FKs",
+      "NOT NULL on PhysicianID/NurseID in AttendingPhysician/HeadNurse",
+      "Recommended indexes on FK columns used in frequent joins",
+      "Described at least 2 triggers with justification for why a trigger (not just a constraint) is needed"
+    ],
+    "common_errors": [
+      "Storing AttendingPhysician as an attribute of Ward (loses historical records and temporal dimension)",
+      "Making AttendingPhysician M:N when the constraint is 1:1",
+      "Forgetting relationship attributes (start/end dates)",
+      "Not marking total participation from Ward",
+      "Recommending CHECK constraints for rules that require looking at other rows/tables",
+      "Not separating support staff from attending/head roles"
+    ],
+    "assumptions_to_state": [
+      "Whether physician and nurse share one employee namespace or separate",
+      "Whether historical records of attending physicians are retained",
+      "Whether a physician can simultaneously be attending and support for different wards"
+    ]
+  },
+  {
+    "id": "er_q2",
+    "title": "Research Database — PI, Projects, Labs",
+    "topic": "ER Design from SQL Schema",
+    "difficulty": "Medium",
+    "source": "Mock Exam Q1 Schema",
+    "scenario": "A research university manages projects undertaken in labs. Key facts:\n- Principal Investigators (PIs) work on projects (M:N, with % time as relationship attribute)\n- Research Associates (RAs) work on projects (M:N, with % time as relationship attribute)\n- Labs are associated with projects (M:N, with time allocated as relationship attribute)\n- Labs are located in buildings (1:M — a building has multiple labs)\n- Projects have a funding agency and budget",
+    "questions": [
+      "Draw an ER diagram for the research schema.",
+      "Convert to a relational schema — identify all PKs, FKs, and constraints."
+    ],
+    "model_er": {
+      "entities": [
+        "PrincipalInvestigator(ID PK, Name, Salary)",
+        "Project(Name PK, Budget, FundingAgency)",
+        "ResearchAssociate(ID PK, Name, HourlyRate)",
+        "Lab(Name PK, BuildingName)"
+      ],
+      "relationships": [
+        "PI_WorksOn: PrincipalInvestigator — Project (M:N). Relationship attribute: Time (% of time).",
+        "RA_WorksOn: ResearchAssociate — Project (M:N). Relationship attribute: Time.",
+        "ProjectLocation: Project — Lab (M:N). Relationship attribute: TimeAllocated."
+      ],
+      "notes": "Building is an attribute of Lab, not a separate entity, because the scenario does not describe buildings having their own properties beyond being a location. If buildings had addresses or other attributes, they would warrant their own entity."
+    },
+    "model_schema": {
+      "tables": [
+        "PrincipalInvestigator(ID INT PK, Name VARCHAR, Salary DECIMAL)",
+        "Project(Name VARCHAR PK, Budget DECIMAL, FundingAgency VARCHAR)",
+        "ResearchAssociate(ID INT PK, Name VARCHAR, HourlyRate DECIMAL)",
+        "Labs(Name VARCHAR PK, BuildingName VARCHAR)",
+        "PI_Works_ON(PID INT, Pname VARCHAR, Time DECIMAL, PK:(PID,Pname), FK: PID→PI, Pname→Project)",
+        "RA_Works_ON(RAID INT, Pname VARCHAR, Time DECIMAL, PK:(RAID,Pname), FK: RAID→RA, Pname→Project)",
+        "ProjectLocation(Pname VARCHAR, Lname VARCHAR, TimeAllocated DECIMAL, PK:(Pname,Lname), FK: Pname→Project, Lname→Labs)"
+      ]
+    },
+    "checklist": [
+      "Identified 4 entities correctly",
+      "Modelled all 3 relationships as M:N with bridge tables",
+      "Included Time as relationship attribute in PI_Works_ON and RA_Works_ON",
+      "Included TimeAllocated in ProjectLocation",
+      "Correct composite PKs in bridge tables",
+      "Foreign keys specified and correct"
+    ],
+    "common_errors": [
+      "Making PI-Project or RA-Project 1:M instead of M:N",
+      "Forgetting the Time attribute in the Works_ON relationships",
+      "Making Building a separate entity unnecessarily"
+    ],
+    "assumptions_to_state": [
+      "Building is an attribute of Lab, not a separate entity",
+      "A project name is assumed globally unique"
+    ]
+  }
+]

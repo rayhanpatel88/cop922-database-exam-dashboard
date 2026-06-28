@@ -1,0 +1,84 @@
+[
+  {
+    "id": "ma1",
+    "question": "Why must a bank payment transfer be implemented as a single transaction? Explain with reference to ACID.",
+    "topic": "Transactions",
+    "type": "apply to scenario",
+    "marks_estimate": 10,
+    "difficulty": "Medium",
+    "concise_plan": "1. Define transaction. 2. State failure risk without transaction. 3. Apply each ACID property. 4. Conclude.",
+    "model_answer": "A transaction is a sequence of SQL operations treated as a single logical unit (BEGIN...COMMIT/ROLLBACK). A payment transfer involves two operations: debiting the sender's account and crediting the recipient's. These must be one transaction because:\n\nAtomicity: Either both the debit and credit are committed, or — if a failure occurs — both are rolled back. Without a transaction, a crash after the debit but before the credit leaves the sender poorer with no corresponding credit — money disappears.\n\nConsistency: Both operations together maintain the database's integrity (total money in the system is unchanged). If only one operation executes, the constraint is violated.\n\nIsolation: A concurrent query (e.g., checking account balance) must not see the state after the debit but before the credit. Isolation ensures it sees either the pre-transfer or post-transfer state, never the intermediate inconsistency.\n\nDurability: Once the payment is committed, the credit is permanent even if the server crashes immediately afterward. The write-ahead log (WAL) ensures committed changes survive failures.\n\nConclusion: Wrapping the debit and credit in a single transaction is the only mechanism that guarantees atomicity and consistency regardless of system failures or concurrent access.",
+    "examiner_checklist": [
+      "Transaction defined as sequence of operations treated as unit",
+      "Specific failure scenario named (crash between debit and credit)",
+      "Atomicity applied with ROLLBACK mechanism",
+      "Consistency applied to the scenario",
+      "Isolation applied to the scenario",
+      "Durability applied with WAL mention",
+      "Conclusion with recommendation"
+    ],
+    "weak_answer_warning": "Do not define ACID in the abstract and then say 'therefore transactions are needed.' You must apply each property to the specific payment scenario.",
+    "distinction_upgrade": "Add: Atomicity is achieved by write-ahead logging — the DBMS logs the intended operation before applying it; on failure, it uses the log to UNDO uncommitted changes. Durability is achieved by flushing the WAL to persistent storage before acknowledging COMMIT."
+  },
+  {
+    "id": "ma2",
+    "question": "Decompose the following relation into BCNF, showing all steps: Library(BookID, BookTitle, PublisherName, ReadingListID, ReadingListOwner, Categorisation)",
+    "topic": "BCNF",
+    "type": "normalisation decomposition",
+    "marks_estimate": 15,
+    "difficulty": "Hard",
+    "concise_plan": "1. List FDs. 2. Identify candidate key. 3. Find BCNF violations. 4. Decompose step by step. 5. Verify. 6. State improvement.",
+    "model_answer": "Step 1 — Functional Dependencies:\n- BookID → BookTitle, PublisherName\n- ReadingListID → ReadingListOwner\n- (BookID, ReadingListID) → Categorisation\n\nStep 2 — Candidate Key: (BookID, ReadingListID) — this pair determines all attributes.\n\nStep 3 — BCNF Violations:\n- BookID → BookTitle, PublisherName: BookID is not a superkey (it does not determine ReadingListOwner or Categorisation). BCNF violation.\n- ReadingListID → ReadingListOwner: ReadingListID is not a superkey. BCNF violation.\n\nStep 4 — Decomposition:\n\nViolation 1: BookID → BookTitle, PublisherName\nExtract: R1_Book(BookID, BookTitle, PublisherName) — PK: BookID\nRemaining: R_temp(BookID, ReadingListID, ReadingListOwner, Categorisation)\n\nViolation 2 in R_temp: ReadingListID → ReadingListOwner\nExtract: R2_ReadingList(ReadingListID, ReadingListOwner) — PK: ReadingListID\nRemaining: R3_Membership(BookID, ReadingListID, Categorisation) — PK: (BookID, ReadingListID)\n\nStep 5 — Verify:\n- R1_Book: only FD is BookID → BookTitle, PublisherName. BookID is the PK (superkey). BCNF. ✓\n- R2_ReadingList: only FD is ReadingListID → ReadingListOwner. ReadingListID is the PK. BCNF. ✓\n- R3_Membership: (BookID, ReadingListID) → Categorisation. The composite key is the superkey. No non-trivial FDs where determinant is not superkey. BCNF. ✓\n\nFinal Schema:\n- Book(BookID PK, BookTitle, PublisherName)\n- ReadingList(ReadingListID PK, ReadingListOwner)\n- BookReadingListMembership(BookID PK/FK, ReadingListID PK/FK, Categorisation)\n\nStep 6 — Why Better: Each fact is now stored exactly once. Changing a publisher name requires updating one row in Book. Changing a module leader requires updating one row in ReadingList. Delete anomaly eliminated: deleting a book's membership does not destroy the reading list record; deleting all books from a list does not destroy the list's owner.",
+    "examiner_checklist": [
+      "All FDs listed correctly",
+      "Candidate key correctly identified",
+      "BCNF violations identified with justification",
+      "Decomposition shown step by step",
+      "Each resulting relation verified for BCNF",
+      "Final schema stated with PKs and FKs",
+      "Explanation of why decomposition is better"
+    ],
+    "weak_answer_warning": "Do not decompose without first listing FDs and verifying the candidate key. Do not stop after one decomposition step — always check if remaining relations are in BCNF.",
+    "distinction_upgrade": "Note: this decomposition is lossless — the original relation can be reconstructed by joining R1, R2, and R3 on their shared keys. Also note: all FDs are preserved in the decomposed schema."
+  },
+  {
+    "id": "ma3",
+    "question": "Give two examples of redundancy and two examples of delete anomalies for the Library flat schema.",
+    "topic": "Anomalies",
+    "type": "apply to scenario",
+    "marks_estimate": 8,
+    "difficulty": "Medium",
+    "concise_plan": "For each: identify the fact, explain how it is duplicated/lost, give a concrete row-level example.",
+    "model_answer": "REDUNDANCY:\n\nExample 1 — Publisher Name redundancy: The publisher name is stored once per row. If a book (e.g., BookID=101, 'Database Systems' by Pearson) appears on five reading lists, the string 'Pearson' is stored five times. If Pearson rebrands, all five rows must be updated or the database will contain contradictory publisher names for the same book.\n\nExample 2 — Reading List Owner redundancy: The module leader who created a reading list is stored in every row containing that list's ID. If ReadingList=202 has 30 books, the owner's name appears 30 times. One personnel change requires 30 row updates — an inefficient and error-prone operation.\n\nDELETE ANOMALIES:\n\nExample 1 — Last book deleted: If a book (e.g., 'NoSQL Databases', BookID=350) appears on exactly one reading list and that membership row is deleted, the book's title, authors, and publisher information is permanently lost from the database, even if the physical book still exists in the library. This is because book attributes are stored in the same row as membership data.\n\nExample 2 — Last reading list deleted: If the only book on ReadingList=303 is removed, the reading list's existence and its owner (the module leader who created it) is also destroyed. The module leader's association with that reading list cannot be recovered without data from an external source.",
+    "examiner_checklist": [
+      "Two distinct redundancy examples with specific column names",
+      "Concrete row-level impact described for each redundancy",
+      "Two distinct delete anomaly examples",
+      "Each anomaly names what data is lost and under what operation",
+      "Examples are specific to the Library schema, not generic"
+    ],
+    "weak_answer_warning": "Do not write 'data might be lost if rows are deleted.' Name the specific data that is lost (book title, publisher name, reading list owner) and the specific operation that causes the loss.",
+    "distinction_upgrade": "Add: these anomalies arise because the relation violates BCNF — multiple independent concepts (books, reading lists, and membership) are stored in one flat relation. Normalisation into three relations eliminates them by ensuring each fact has exactly one location."
+  },
+  {
+    "id": "ma4",
+    "question": "Write a SQL query to return all labs and their total project budget. Labs with no projects should return 0.",
+    "topic": "SQL LEFT JOIN COALESCE",
+    "type": "SQL writing",
+    "marks_estimate": 8,
+    "difficulty": "Hard",
+    "concise_plan": "Start from Labs. LEFT JOIN to ProjectLocation. LEFT JOIN to Project. SUM budget. COALESCE to 0. GROUP BY lab.",
+    "model_answer": "SELECT L.Name AS LabName,\n       COALESCE(SUM(P.Budget), 0) AS TotalBudget\nFROM Labs L\nLEFT JOIN ProjectLocation PL ON L.Name = PL.Lname\nLEFT JOIN Project P ON PL.Pname = P.Name\nGROUP BY L.Name;\n\nJustification:\n- LEFT JOIN from Labs ensures labs with no project assignments still appear in the result.\n- A lab with no projects will have NULL values in PL and P columns; SUM(NULL) returns NULL.\n- COALESCE(SUM(P.Budget), 0) replaces NULL with 0 as required.\n- GROUP BY L.Name partitions the result by lab before aggregation.",
+    "examiner_checklist": [
+      "FROM Labs (not FROM Project or ProjectLocation)",
+      "LEFT JOIN used (not INNER JOIN)",
+      "Both join conditions correct",
+      "SUM(P.Budget) or SUM(Budget)",
+      "COALESCE wrapping the SUM",
+      "GROUP BY L.Name",
+      "Justification for LEFT JOIN choice"
+    ],
+    "weak_answer_warning": "The single most common error: using INNER JOIN. This silently drops all labs with no projects, making the result appear correct (no errors) but producing wrong output.",
+    "distinction_upgrade": "Note: if a lab is linked to a project via ProjectLocation but the project itself is deleted from Project (and no cascade), the LEFT JOIN would still return that lab with a NULL Budget. COALESCE handles this correctly. This edge case shows deep schema understanding."
+  }
+]

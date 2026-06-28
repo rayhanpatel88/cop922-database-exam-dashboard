@@ -1,0 +1,155 @@
+[
+  {
+    "id": "tx_q1",
+    "title": "Define a Transaction and ACID — Rent Payment Scenario",
+    "topic": "Transactions, ACID",
+    "difficulty": "Easy",
+    "source": "Week 10/11 Lectures",
+    "scenario": "A bank processes rent payments. Each payment requires: (1) debit the tenant's account, (2) credit the landlord's account.",
+    "question": "What is a transaction? Why must the rent payment be implemented as a single transaction? Explain with reference to all four ACID properties.",
+    "model_answer": {
+      "definition": "A transaction is a sequence of SQL operations (BEGIN → COMMIT or ROLLBACK) treated as a single logical unit of work. The DBMS guarantees either all operations succeed (COMMIT) or none are applied (ROLLBACK).",
+      "why_single_transaction": "The debit and credit must be one transaction because they represent one real-world event. If the system crashes after the debit but before the credit, money disappears from the tenant's account with no corresponding credit to the landlord — a permanent inconsistency.",
+      "acid_explanation": {
+        "Atomicity": "Either both the debit and credit are committed, or — after failure — both are rolled back using the write-ahead log. The database is never left half-updated.",
+        "Consistency": "Before and after the transaction, the database satisfies all integrity constraints. The total money in the system remains unchanged.",
+        "Isolation": "While the transaction is in progress, concurrent balance-check queries see either the pre-payment or post-payment state — never the intermediate state where the debit has occurred but the credit has not.",
+        "Durability": "Once COMMIT is issued, both changes are permanently stored even if the server crashes immediately afterward. The write-ahead log (WAL) is flushed to persistent storage before COMMIT is acknowledged."
+      }
+    },
+    "checklist": [
+      "Defined transaction as sequence of operations treated as a unit",
+      "Mentioned BEGIN and COMMIT/ROLLBACK",
+      "Named the specific failure scenario: crash after debit, before credit",
+      "Applied Atomicity — with ROLLBACK mechanism",
+      "Applied Consistency — total money unchanged",
+      "Applied Isolation — concurrent reads see consistent state",
+      "Applied Durability — WAL and persistent storage mentioned",
+      "Scenario-specific examples for each property"
+    ],
+    "common_errors": [
+      "Defining ACID in the abstract without the rent scenario",
+      "Confusing Isolation with Consistency",
+      "Not naming ROLLBACK for Atomicity",
+      "Missing Durability entirely"
+    ],
+    "distinction_upgrade": "Atomicity is achieved by write-ahead logging (WAL). Before modifying data, the DBMS logs the intended operation. On failure, it uses the log to UNDO uncommitted operations. Durability is achieved by flushing the WAL to persistent storage before acknowledging COMMIT. These are the two mechanisms examined separately."
+  },
+  {
+    "id": "tx_q2",
+    "title": "ACID Properties — Full Definitions",
+    "topic": "ACID",
+    "difficulty": "Easy",
+    "source": "Lecture — must memorise",
+    "scenario": "N/A — definition question",
+    "question": "Define each of the four ACID properties precisely. For each, give a one-sentence concrete example.",
+    "model_answer": {
+      "Atomicity": "All operations in a transaction are all-or-nothing. Example: if a flight booking crashes after reserving a seat but before charging the card, Atomicity ensures the seat reservation is undone on recovery.",
+      "Consistency": "A transaction transforms the database from one valid state to another, respecting all integrity constraints. Example: a bank transfer cannot violate the minimum balance constraint — if it would, the entire transaction is rejected.",
+      "Isolation": "Concurrent transactions appear to execute serially — no transaction sees another's intermediate state. Example: while a stock trade is executing (buy order placed, cash not yet deducted), a concurrent balance check sees either pre-trade or post-trade balances, never the mid-state.",
+      "Durability": "Once committed, changes survive system failures. Example: a flight booking that receives a confirmation number is permanently reserved even if the airline's server crashes moments later."
+    },
+    "checklist": [
+      "Atomicity: all-or-nothing, ROLLBACK on failure",
+      "Consistency: valid state to valid state, constraints respected",
+      "Isolation: concurrent transactions appear serial, no dirty reads",
+      "Durability: committed changes survive failures, WAL mechanism",
+      "Concrete example for each property"
+    ],
+    "common_errors": [
+      "Mixing up Consistency and Isolation definitions",
+      "Saying Atomicity means 'the transaction is fast'",
+      "Not mentioning ROLLBACK for Atomicity",
+      "Generic definitions without scenario examples"
+    ],
+    "distinction_upgrade": "ACID is enforced by two subsystems: Concurrency Control (Isolation, Consistency under concurrent access) and Logging/Recovery (Atomicity, Durability under system failures). These map to the two motivations for transactions: concurrent access and resilience to failures."
+  },
+  {
+    "id": "tx_q3",
+    "title": "Rental Agency Transaction — Lab 8 (Design + Write)",
+    "topic": "Transaction design, BEGIN/COMMIT, multi-table",
+    "difficulty": "Hard",
+    "source": "Lab Week 8 — Official Lab Question + Solution",
+    "scenario": "A rental agency manages agreements between tenants and landlords. Rules for each monthly rent payment:\n- 10% of rent goes to the agency treasury\n- 80% of rent goes to the landlord; of that, 90% goes to mortgage payment\n- 10% of rent goes to estate management\n\nSchemas:\nrent_paid(PropertyID, Date, AmountPaid)\nagency(PropertyID, Date, Income)\nlandlord(PropertyID, NInumber, Date, AmountPaid)\nmortgage(LandNInumber, Company, Date, AmountPaid)\nestate(Company, PropertyID, AmountPaid, Date)",
+    "question": "(a) Why must all the payment transfers for one rent receipt be implemented as a single transaction?\n(b) Write the transaction SQL for a property (assume PropertyID = 100, rent = £10,000, landlord NI = 2000, mortgage company = 'Lloyds', estate company = 'Persimmon').",
+    "model_answer": {
+      "part_a": "All transfers must be one transaction because they represent a single real-world event (the receipt of one month's rent). If the system crashes after inserting the agency income but before the landlord and mortgage payments, the funds are partially distributed — the rent_paid record shows £0 (cleared) but the landlord never received their share. Only a transaction guarantees that ALL transfers commit together or ALL are rolled back, preserving the financial integrity of the rental agreement.",
+      "part_b": "BEGIN TRANSACTION;\n\n-- Zero out the rent received\nUPDATE rent_paid SET AmountPaid = 0 WHERE PropertyID = 100;\n\n-- 10% to agency treasury\nINSERT INTO agency(PropertyID, Date, Income)\nVALUES (100, date('now'), 1000);\n\n-- 80% to landlord\nINSERT INTO landlord(PropertyID, NInumber, Date, AmountPaid)\nVALUES (100, 2000, date('now'), 8000);\n\n-- 90% of landlord share (= 72% of total) to mortgage\nINSERT INTO mortgage(LandNInumber, Company, Date, AmountPaid)\nVALUES (2000, 'Lloyds', date('now'), 7200);\n\n-- Reduce landlord record to net (8000 - 7200 = 800)\nUPDATE landlord SET AmountPaid = 800\nWHERE PropertyID = 100 AND NInumber = 2000 AND Date = date('now');\n\n-- 10% to estate management\nINSERT INTO estate(Company, PropertyID, AmountPaid, Date)\nVALUES ('Persimmon', 100, 1000, date('now'));\n\nCOMMIT;"
+    },
+    "checklist": [
+      "Part (a): named the specific failure risk (partial distribution, money unaccounted for)",
+      "Part (a): stated why a transaction is needed — all-or-nothing for financial integrity",
+      "Part (b): BEGIN TRANSACTION at the start",
+      "Part (b): UPDATE rent_paid to zero (marking payment as processed)",
+      "Part (b): INSERT to agency (10% = 1000)",
+      "Part (b): INSERT to landlord (80% = 8000)",
+      "Part (b): INSERT to mortgage (90% of landlord = 7200)",
+      "Part (b): UPDATE landlord to net amount (800)",
+      "Part (b): INSERT to estate (10% = 1000)",
+      "Part (b): COMMIT at the end",
+      "Arithmetic correct: 10% + 80% + 10% = 100%; 90% of 8000 = 7200"
+    ],
+    "common_errors": [
+      "Forgetting BEGIN TRANSACTION or COMMIT",
+      "Wrong percentage arithmetic (10% of 10000 = 1000 not 100)",
+      "Not updating the landlord record to the net amount after mortgage payment",
+      "Vague part (a) answer without naming the specific failure scenario"
+    ],
+    "distinction_upgrade": "Add triggers to enforce that the sum of all payments always equals the original rent amount. A trigger AFTER INSERT on each payment table could check the running total and ROLLBACK if it exceeds the original rent_paid.AmountPaid. This is the mechanistic safeguard beyond the transaction wrapper itself."
+  },
+  {
+    "id": "tx_q4",
+    "title": "Multi-Statement Inconsistency and ROLLBACK",
+    "topic": "Transactions, system failure, ROLLBACK",
+    "difficulty": "Medium",
+    "source": "Week 10/11 Lecture Slides",
+    "scenario": "A DBMS processes an archive operation as two statements:\nStatement 1: INSERT INTO Archive SELECT * FROM Sales WHERE status='paid';\nStatement 2: DELETE FROM Sales WHERE status='paid';\n\nA system crash occurs after Statement 1 completes but before Statement 2 runs.",
+    "question": "What problem arises without a transaction? How does wrapping in a transaction solve it?",
+    "model_answer": {
+      "problem_without_transaction": "Without a transaction, Statement 1 and Statement 2 execute independently. After the crash, the paid sales records exist in BOTH Archive and Sales simultaneously — they have been duplicated rather than moved. On restart, there is no mechanism to determine whether the DELETE completed. The database is in a permanently inconsistent state: one logical operation (move paid records) has been severed in half.",
+      "with_transaction": "Wrapping both statements in a transaction:\nBEGIN;\nINSERT INTO Archive SELECT * FROM Sales WHERE status='paid';\nDELETE FROM Sales WHERE status='paid';\nCOMMIT;\n\nIf the crash occurs before COMMIT, the DBMS uses its write-ahead log on recovery to UNDO the uncommitted INSERT. Both tables return to their pre-transaction state. The operation can then be safely retried. Atomicity guarantees either both statements commit or neither applies."
+    },
+    "checklist": [
+      "Named the specific problem: records in BOTH Archive and Sales after crash",
+      "Identified this as multi-statement inconsistency",
+      "Described the transaction solution with BEGIN...COMMIT",
+      "Explained ROLLBACK via write-ahead log on recovery",
+      "Stated both statements succeed together or neither applies"
+    ],
+    "common_errors": [
+      "Vague: 'data might be lost' without specifying which data",
+      "Not explaining the specific state of both tables after the crash",
+      "Confusing COMMIT with ROLLBACK"
+    ],
+    "distinction_upgrade": "The WAL (write-ahead log) is the mechanism: before modifying any data page, the DBMS logs the operation. On recovery after a crash, it reads the log and: (1) REDOs all committed transactions, (2) UNDOs all uncommitted transactions. This is the Atomicity+Durability enforcement mechanism."
+  },
+  {
+    "id": "tx_q5",
+    "title": "Concurrency Conflict Types — Three Levels",
+    "topic": "Concurrency conflict types, isolation",
+    "difficulty": "Medium",
+    "source": "Week 11 Lecture Slides",
+    "scenario": "Account(acctno, birthday, balance)\nSales(saleid, sale_date, acctno, amount, status)\nArchive(saleid, sale_date, acctno, amount, status)",
+    "question": "Describe the four levels of concurrent access inconsistency from the lecture. Give one concrete example of each using the Account/Sales schema.",
+    "model_answer": {
+      "attribute_level": "Two transactions update the same attribute of the same row with interleaved Get-Modify-Put operations. T1 reads balance, T2 reads balance, T1 writes +£1000, T2 writes -£500 — but T2 used the original value, overwriting T1's addition. Net effect: only one operation applied.",
+      "tuple_level": "Two transactions update different attributes of the same row simultaneously. T1 sets Sales.status = 'processing' for saleid=87654321; T2 sets Sales.amount = amount * 0.8 for the same row. Each does Get-Modify-Put on the whole tuple; the last write may overwrite the other's change.",
+      "table_level": "One transaction reads from a table to make a decision; another concurrently updates that table. T1 reads Account.balance to decide whether to mark a Sale as 'processing'; T2 simultaneously increases certain balances. T1 makes its decision based on stale balance data.",
+      "multi_statement": "A logical operation requires multiple SQL statements; concurrent access occurs between them. T1: INSERT paid records into Archive, then DELETE from Sales. T2: SELECT COUNT(*) from Sales and Archive. If T2 runs between T1's INSERT and DELETE, it sees the records in BOTH tables simultaneously — a false double-count."
+    },
+    "checklist": [
+      "Described attribute-level: same attribute, same row, interleaved Get-Modify-Put",
+      "Described tuple-level: same row, different attributes, last write wins",
+      "Described table-level: cross-table dependency, stale read",
+      "Described multi-statement: logical operation split across statements",
+      "Used concrete examples from Account/Sales schema",
+      "Mentioned Get-Modify-Put as underlying mechanism for attribute/tuple level"
+    ],
+    "common_errors": [
+      "Conflating the four levels into one vague description",
+      "Not using the Get-Modify-Put mechanism to explain why interleaving corrupts data",
+      "Skipping multi-statement level entirely"
+    ],
+    "distinction_upgrade": "These four conflict types define the problem space that isolation must solve. SERIALIZABLE isolation prevents all four by ensuring the final result is equivalent to some serial execution. Lower isolation levels (READ COMMITTED, REPEATABLE READ) permit some conflict types for better throughput — a correctness vs. performance trade-off."
+  }
+]

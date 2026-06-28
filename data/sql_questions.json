@@ -1,0 +1,420 @@
+[
+  {
+    "id": "sql_q1",
+    "title": "Total Budget per Lab (LEFT JOIN + COALESCE)",
+    "topic": "LEFT JOIN, Aggregation",
+    "difficulty": "Hard",
+    "source": "Mock Exam Q1(a)",
+    "schema": "Principal_Investigators(ID, name, salary)\nProject(Name, Budget, FundingAgency)\nResearch_Associates(ID, name, hourly_rate)\nLabs(Name, BuildingName)\nPI_Works_ON(PID, Pname, Time)\nRA_Works_ON(RAID, Pname, Time)\nProjectLocation(Pname, Lname, timeallocated)\n\nPKs: PI.ID, Project.Name, RA.ID, Labs.Name, PI_Works_ON(PID,Pname), RA_Works_ON(RAID,Pname), ProjectLocation(Pname,Lname)",
+    "question": "For each of the labs, determine the total budget across all projects which are assigned to it. Your query should return the name of the lab and the total budget. In case a lab does not have any projects assigned to it, your query should return 0.",
+    "expected_concepts": ["LEFT JOIN", "COALESCE", "SUM", "GROUP BY"],
+    "model_sql": "SELECT L.Name AS LabName,\n       COALESCE(SUM(P.Budget), 0) AS TotalBudget\nFROM Labs L\nLEFT JOIN ProjectLocation PL ON L.Name = PL.Lname\nLEFT JOIN Project P ON PL.Pname = P.Name\nGROUP BY L.Name;",
+    "explanation": "Start from Labs and LEFT JOIN to preserve labs with no projects. COALESCE replaces the NULL that SUM returns when there are no matching rows. GROUP BY partitions by lab before aggregation.",
+    "checklist": [
+      "Started FROM Labs as the base (left) table",
+      "Used LEFT JOIN (not INNER JOIN) — preserves labs with no projects",
+      "Joined ProjectLocation to link labs to projects",
+      "Joined Project to get Budget",
+      "Used SUM(P.Budget) to aggregate",
+      "Wrapped SUM in COALESCE(..., 0) to return 0 not NULL",
+      "GROUP BY L.Name",
+      "Selected lab name and total budget"
+    ],
+    "common_errors": [
+      "Using INNER JOIN — silently drops labs with no projects",
+      "Forgetting COALESCE — returns NULL instead of 0",
+      "Missing GROUP BY"
+    ],
+    "high_mark_note": "State explicitly: 'LEFT JOIN is essential because the question requires labs with no projects to return 0, not be omitted from results.'"
+  },
+  {
+    "id": "sql_q2",
+    "title": "Total Time by a Named PI",
+    "topic": "JOIN, SUM, WHERE with string filter",
+    "difficulty": "Medium",
+    "source": "Mock Exam Q1(b)",
+    "schema": "Principal_Investigators(ID, name, salary)\nProject(Name, Budget, FundingAgency)\nPI_Works_ON(PID, Pname, Time)",
+    "question": "Determine the total time spent across all projects by the Principal Investigator named 'Gunturi'.",
+    "expected_concepts": ["JOIN", "SUM", "WHERE name filter"],
+    "model_sql": "SELECT SUM(PW.Time) AS TotalTime\nFROM Principal_Investigators PI\nJOIN PI_Works_ON PW ON PI.ID = PW.PID\nWHERE PI.name = 'Gunturi';",
+    "explanation": "Join PI to PI_Works_ON to link the PI name to project assignments. Filter to 'Gunturi'. SUM aggregates all time values. No GROUP BY needed — one total across all projects.",
+    "checklist": [
+      "Joined Principal_Investigators to PI_Works_ON",
+      "Join condition: PI.ID = PW.PID",
+      "WHERE PI.name = 'Gunturi'",
+      "Used SUM(PW.Time)",
+      "No GROUP BY (single total needed)"
+    ],
+    "common_errors": [
+      "Selecting from PI_Works_ON without joining PI — cannot filter by name",
+      "Unnecessary GROUP BY",
+      "Wrong join condition"
+    ],
+    "high_mark_note": "Note: if multiple PIs share the same name, filter by ID instead. Mentioning this awareness earns marks."
+  },
+  {
+    "id": "sql_q3",
+    "title": "Projects in a Specific Building",
+    "topic": "Multi-table JOIN, WHERE filter",
+    "difficulty": "Medium",
+    "source": "Mock Exam Q1(c)",
+    "schema": "Project(Name, Budget, FundingAgency)\nLabs(Name, BuildingName)\nProjectLocation(Pname, Lname, timeallocated)",
+    "question": "Return all details of projects being conducted in building name = 'Scholfield Building'. Return the project name, budget, and funding agency.",
+    "expected_concepts": ["JOIN", "WHERE", "three-table join"],
+    "model_sql": "SELECT P.Name, P.Budget, P.FundingAgency\nFROM Project P\nJOIN ProjectLocation PL ON P.Name = PL.Pname\nJOIN Labs L ON PL.Lname = L.Name\nWHERE L.BuildingName = 'Scholfield Building';",
+    "explanation": "Project links to Labs via ProjectLocation. Three-table join. INNER JOIN is correct — we only want projects that are in the building.",
+    "checklist": [
+      "Selected Name, Budget, FundingAgency from Project",
+      "Joined Project to ProjectLocation on project name",
+      "Joined ProjectLocation to Labs on lab name",
+      "WHERE L.BuildingName = 'Scholfield Building'",
+      "Used INNER JOIN (correct here)"
+    ],
+    "common_errors": [
+      "Wrong join order or wrong column names",
+      "Not qualifying ambiguous column names with table alias"
+    ],
+    "high_mark_note": "A project in multiple labs including Scholfield will appear once per Scholfield lab. Add DISTINCT if unique projects only required."
+  },
+  {
+    "id": "sql_q4",
+    "title": "Update Project Budgets by 10%",
+    "topic": "UPDATE statement",
+    "difficulty": "Easy",
+    "source": "Mock Exam Q1(d)",
+    "schema": "Project(Name, Budget, FundingAgency)",
+    "question": "Update the budgets of all projects, increasing them by 10%, which are funded by UKRI (FundingAgency = 'UKRI').",
+    "expected_concepts": ["UPDATE", "SET", "arithmetic", "WHERE filter"],
+    "model_sql": "UPDATE Project\nSET Budget = Budget * 1.10\nWHERE FundingAgency = 'UKRI';",
+    "explanation": "Budget * 1.10 increases by exactly 10%. The WHERE clause restricts to UKRI projects. Without WHERE, ALL projects would be updated.",
+    "checklist": [
+      "UPDATE Project",
+      "SET Budget = Budget * 1.10 (not +10, not *0.10)",
+      "WHERE FundingAgency = 'UKRI'",
+      "Correct arithmetic: * 1.10 = 10% increase"
+    ],
+    "common_errors": [
+      "Budget = Budget + 10 — adds 10 in absolute terms",
+      "Budget = Budget * 0.10 — sets budget TO 10% of current",
+      "Omitting WHERE — updates all rows"
+    ],
+    "high_mark_note": "State: 'The WHERE clause is critical — omitting it increases ALL project budgets, not just UKRI.'"
+  },
+  {
+    "id": "sql_q5",
+    "title": "Research Associates per Funding Agency (COUNT DISTINCT)",
+    "topic": "JOIN, GROUP BY, COUNT DISTINCT, WHERE",
+    "difficulty": "Hard",
+    "source": "Mock Exam Q1(e)",
+    "schema": "Project(Name, Budget, FundingAgency)\nResearch_Associates(ID, name, hourly_rate)\nRA_Works_ON(RAID, Pname, Time)",
+    "question": "For each funding agency, determine the total number of distinct research associates working on its projects with a budget more than 1 million. Return the funding agency name and the count.",
+    "expected_concepts": ["JOIN", "GROUP BY", "COUNT DISTINCT", "WHERE Budget > 1000000"],
+    "model_sql": "SELECT P.FundingAgency,\n       COUNT(DISTINCT RW.RAID) AS NumResearchAssociates\nFROM Project P\nJOIN RA_Works_ON RW ON P.Name = RW.Pname\nWHERE P.Budget > 1000000\nGROUP BY P.FundingAgency;",
+    "explanation": "WHERE filters projects before grouping. COUNT(DISTINCT RAID) ensures each RA is counted once per agency even if they work on multiple qualifying projects.",
+    "checklist": [
+      "Joined Project to RA_Works_ON on project name",
+      "WHERE P.Budget > 1000000",
+      "GROUP BY P.FundingAgency",
+      "COUNT(DISTINCT RW.RAID) — DISTINCT essential",
+      "Selected FundingAgency and count"
+    ],
+    "common_errors": [
+      "COUNT(*) instead of COUNT(DISTINCT RAID)",
+      "Using HAVING instead of WHERE for the budget filter",
+      "Joining to Research_Associates when RAID is already in RA_Works_ON"
+    ],
+    "high_mark_note": "Justify DISTINCT: 'An RA on three qualifying projects for one agency counts as 3 without DISTINCT. COUNT(DISTINCT RAID) counts them once.'"
+  },
+  {
+    "id": "sql_q6",
+    "title": "SQL Interpretation: PIs and RA Collaboration Count",
+    "topic": "SQL reading and interpretation",
+    "difficulty": "Medium",
+    "source": "Mock Exam Q1(f)",
+    "schema": "Project(Name, Budget, FundingAgency)\nPI_Works_ON(PID, Pname, Time)\nRA_Works_ON(RAID, Pname, Time)",
+    "question": "Describe what the following query achieves in plain English (meaningful interpretation, not literal SQL-to-English):\n\nSELECT PI_Works_ON.PID, Count(*)\nFROM Project, PI_Works_ON, RA_Works_On\nWHERE Project.Pname = PI_Works_ON.Pname\nAND Project.Pname = RA_Works_ON.Pname\nAND Project.Budget > 100000\nGROUP BY PI_Works_ON.PID",
+    "expected_concepts": ["SQL interpretation", "three-way join semantics", "COUNT as collaboration metric"],
+    "model_sql": "N/A — interpretation question.",
+    "explanation": "For each Principal Investigator, this query counts the number of (PI, Research Associate, Project) combinations where the project has a budget exceeding £100,000. In other words: for each PI, how many times do they co-exist on a high-budget project with any research associate? If a PI works on three qualifying projects each with two RAs, the count is 6. This is a measure of collaborative exposure on well-funded projects.",
+    "checklist": [
+      "Identified the implicit three-table join (comma syntax, WHERE as join condition)",
+      "Understood Count(*) counts (PI, RA, Project) combinations — not unique projects or unique RAs",
+      "Applied Budget > 100000 filter correctly in the description",
+      "Wrote a meaningful scenario-level description, not SQL-to-English",
+      "Noted grouping by PID gives one row per PI"
+    ],
+    "common_errors": [
+      "'It counts projects for each PI' — wrong, it counts PI-RA-Project combinations",
+      "Not mentioning the Budget > 100000 filter",
+      "Literal SQL-to-English translation instead of meaningful description"
+    ],
+    "high_mark_note": "Note the implicit join: comma in FROM without JOIN keyword. Also: if a project has no RAs, it does not appear in the count (INNER JOIN behaviour of comma syntax)."
+  },
+  {
+    "id": "sql_q7",
+    "title": "Students who never took any course (NOT EXISTS)",
+    "topic": "Subquery, NOT EXISTS",
+    "difficulty": "Hard",
+    "source": "Lab Extra Questions",
+    "schema": "Student(StudentID, name, dept_name, tot_cred)\nTakes(StudentID, Course_id, Section_id, semester, year, grade)",
+    "question": "Find the name and ID of all students who have never taken any course.",
+    "expected_concepts": ["NOT EXISTS", "correlated subquery"],
+    "model_sql": "SELECT S.StudentID, S.name\nFROM Student S\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Takes T\n    WHERE T.StudentID = S.StudentID\n);",
+    "explanation": "For each student, the correlated subquery checks whether any row exists in Takes with that student's ID. NOT EXISTS returns TRUE when no rows are found — the student has never taken a course.",
+    "checklist": [
+      "Used NOT EXISTS (or LEFT JOIN ... WHERE Takes.StudentID IS NULL)",
+      "Correlated subquery references outer S.StudentID",
+      "SELECT 1 in subquery — efficient existence check",
+      "Correct table: Takes"
+    ],
+    "common_errors": [
+      "Using NOT IN when NULLs may exist in the subquery result",
+      "Forgetting the correlation condition",
+      "Selecting from wrong table"
+    ],
+    "high_mark_note": "Alternative: LEFT JOIN Takes T ON S.StudentID = T.StudentID WHERE T.StudentID IS NULL. Both valid — state preference and reason."
+  },
+  {
+    "id": "sql_q8",
+    "title": "Number of course offerings per instructor (scalar subquery, return 0)",
+    "topic": "Scalar subquery in SELECT, zero results",
+    "difficulty": "Hard",
+    "source": "Lab Week 4 Q1",
+    "schema": "Instructor(InsID, name, dept_name, salary)\nTeaches(Ins_id, Course_id, Section_id, semester, year)",
+    "question": "Determine the number of course offerings taught by each instructor. If an instructor does not teach any module, your query should return 0 for that instructor. Return the instructor ID, name and number of offerings.",
+    "expected_concepts": ["scalar subquery in SELECT", "correlated subquery", "zero results for non-teaching instructors"],
+    "model_sql": "SELECT instructor.ID,\n       instructor.name,\n       (SELECT COUNT(*) FROM teaches\n        WHERE teaches.ID = instructor.ID) AS NumOfferings\nFROM instructor;",
+    "explanation": "The scalar subquery in the SELECT clause executes once per instructor row. Because the outer query starts from Instructor (not Teaches), every instructor appears — including those who teach nothing (they return 0). This is the 'Zero-State Mandate' pattern: when you must include entities with no activity, start from the entity table and use a correlated subquery or LEFT JOIN.",
+    "checklist": [
+      "Started FROM instructor (outer foundation = guarantees all instructors appear)",
+      "Scalar subquery in SELECT: (SELECT COUNT(*) FROM teaches WHERE teaches.ID = instructor.ID)",
+      "Correlation link: teaches.ID = instructor.ID",
+      "Returns 0 for instructors with no teachings (COUNT(*) on empty set = 0)",
+      "Selected instructor.ID, instructor.name, and the count"
+    ],
+    "common_errors": [
+      "Joining instead of using scalar subquery — excludes instructors who never taught",
+      "Forgetting the correlation condition — counts total teaches rows for every instructor",
+      "Using COUNT(DISTINCT ...) when COUNT(*) suffices here (all rows count as separate offerings)"
+    ],
+    "high_mark_note": "The scalar subquery pattern guarantees 0 for non-teaching instructors without needing COALESCE, because COUNT(*) on an empty set returns 0 (not NULL). Contrast with SUM which returns NULL on empty sets."
+  },
+  {
+    "id": "sql_q9",
+    "title": "Number of modules per student (scalar subquery, return 0)",
+    "topic": "Scalar subquery in SELECT, zero results",
+    "difficulty": "Hard",
+    "source": "Lab Week 4 Q2",
+    "schema": "Student(StudentID, name, dept_name, tot_cred)\nTakes(StudentID, Course_id, Section_id, semester, year, grade)",
+    "question": "Determine the number of modules registered by each student. If a student has never registered, return 0 for that student. Return student ID, name and number of registrations.",
+    "expected_concepts": ["scalar subquery in SELECT", "correlated subquery", "zero for passive students"],
+    "model_sql": "SELECT student.ID,\n       student.name,\n       (SELECT COUNT(*) FROM takes\n        WHERE takes.ID = student.ID) AS NumModules\nFROM student;",
+    "explanation": "Same pattern as the instructor version — start from Student to guarantee all students appear, including passive students who never registered. The scalar subquery counts their Takes rows; COUNT(*) returns 0 for an empty set.",
+    "checklist": [
+      "Started FROM student — guarantees all students appear",
+      "Scalar subquery: (SELECT COUNT(*) FROM takes WHERE takes.ID = student.ID)",
+      "Correlation: takes.ID = student.ID",
+      "Returns 0 for students with no registrations",
+      "Selected student.ID, student.name, and count"
+    ],
+    "common_errors": [
+      "Using JOIN — excludes students who never registered",
+      "Missing correlation condition"
+    ],
+    "high_mark_note": "Pattern: to return 0 for entities with no activity, choose between (a) scalar subquery in SELECT, or (b) LEFT JOIN + COALESCE(SUM/COUNT, 0). Scalar subquery in SELECT is cleaner when you only need one aggregate per row."
+  },
+  {
+    "id": "sql_q10",
+    "title": "Student with the maximum number of module registrations",
+    "topic": "Scalar subquery, MAX in subquery",
+    "difficulty": "Hard",
+    "source": "Lab Week 4 Q4",
+    "schema": "Student(StudentID, name, dept_name, tot_cred)\nTakes(StudentID, Course_id, Section_id, semester, year, grade)",
+    "question": "Find the student who has registered in the maximum number of modules. Return the student name, ID and the number of modules.",
+    "expected_concepts": ["scalar subquery", "MAX in subquery", "WHERE with aggregate comparison"],
+    "model_sql": "SELECT student.ID,\n       student.name,\n       (SELECT COUNT(*) FROM takes WHERE takes.ID = student.ID) AS CNT\nFROM student\nWHERE (SELECT COUNT(*) FROM takes WHERE takes.ID = student.ID) =\n      (SELECT MAX((SELECT COUNT(*) FROM takes WHERE takes.ID = s2.ID))\n       FROM student s2);",
+    "explanation": "The outer query finds students whose registration count equals the overall maximum. The scalar subquery computes each student's count; the MAX subquery finds the highest count across all students. Multiple students may tie — all are returned.",
+    "checklist": [
+      "Computed registration count per student via correlated scalar subquery",
+      "Compared to MAX of all students' counts via nested subquery",
+      "Returns all tied students (not just one)",
+      "Selected ID, name, and count"
+    ],
+    "common_errors": [
+      "Using LIMIT 1 / ORDER BY — only returns one student, misses ties",
+      "Forgetting the correlation in the inner MAX subquery"
+    ],
+    "high_mark_note": "Using LIMIT 1 ORDER BY DESC is simpler but loses tied students. The nested MAX approach is conceptually correct for any dataset. State which approach you choose and why."
+  },
+  {
+    "id": "sql_q11",
+    "title": "Instructor courses per department (GROUP BY, HAVING, AVG)",
+    "topic": "GROUP BY, HAVING, COUNT, AVG",
+    "difficulty": "Medium",
+    "source": "Lab Week 3 Q3",
+    "schema": "Instructor(InsID, name, dept_name, salary)",
+    "question": "Determine the number of instructors and average salary of each department. Only return departments with more than 5 instructors.",
+    "expected_concepts": ["GROUP BY", "HAVING COUNT(*) > 5", "COUNT", "AVG"],
+    "model_sql": "SELECT instructor.dept_name,\n       COUNT(*) AS NumInstructors,\n       AVG(salary) AS AvgSalary\nFROM instructor\nGROUP BY instructor.dept_name\nHAVING COUNT(*) > 5;",
+    "explanation": "GROUP BY groups instructors by department. COUNT(*) counts per group. AVG(salary) averages salaries per group. HAVING filters groups AFTER aggregation — only departments with more than 5 instructors are returned.",
+    "checklist": [
+      "GROUP BY instructor.dept_name",
+      "COUNT(*) for number of instructors",
+      "AVG(salary) for average salary",
+      "HAVING COUNT(*) > 5 (not WHERE)",
+      "Selected dept_name, count, and average"
+    ],
+    "common_errors": [
+      "Using WHERE COUNT(*) > 5 — cannot use aggregate in WHERE",
+      "Forgetting GROUP BY",
+      "Using COUNT(DISTINCT ...) unnecessarily here"
+    ],
+    "high_mark_note": "WHERE vs HAVING: WHERE filters rows BEFORE grouping; HAVING filters groups AFTER aggregation. If the condition references an aggregate (COUNT, SUM, AVG), it must go in HAVING."
+  },
+  {
+    "id": "sql_q12",
+    "title": "Student transcript (3-table JOIN, multiple columns)",
+    "topic": "Multi-table JOIN, SELECT specific columns",
+    "difficulty": "Medium",
+    "source": "Lab Week 2 Q1",
+    "schema": "Student(StudentID, name, dept_name, tot_cred)\nTakes(StudentID, Course_id, Section_id, semester, year, grade)\nCourse(CourseID, title, dept_name, credits)",
+    "question": "Generate the transcript of the student named 'Canon'. The transcript should contain the course title, semester, year of registration, and grade obtained.",
+    "expected_concepts": ["3-table JOIN", "WHERE name filter", "SELECT specific columns"],
+    "model_sql": "SELECT course.title, takes.semester, takes.year, takes.grade\nFROM student\nJOIN takes ON student.ID = takes.ID\nJOIN course ON takes.course_id = course.course_id\nWHERE student.name = 'Canon';",
+    "explanation": "Three-table join: Student → Takes → Course. Filter by student name. Select the four required columns from the appropriate tables.",
+    "checklist": [
+      "Joined Student to Takes on student ID",
+      "Joined Takes to Course on course_id",
+      "WHERE student.name = 'Canon'",
+      "Selected course.title, takes.semester, takes.year, takes.grade",
+      "No aggregation needed — one row per course taken"
+    ],
+    "common_errors": [
+      "Joining tables in wrong order",
+      "Selecting all columns (*) instead of the four specified",
+      "Wrong join condition on course_id"
+    ],
+    "high_mark_note": "If the question asks for credits too: add 'course.credits' to SELECT. Always check which columns come from which table."
+  },
+  {
+    "id": "sql_q13",
+    "title": "English dept students in History courses (cross-dept join)",
+    "topic": "Multi-table JOIN, cross-department filter",
+    "difficulty": "Medium",
+    "source": "Lab Week 2 Q4",
+    "schema": "Student(StudentID, name, dept_name, tot_cred)\nTakes(StudentID, Course_id, Section_id, semester, year, grade)\nCourse(CourseID, title, dept_name, credits)",
+    "question": "Find all students from the 'English' department who have registered in modules from the 'History' department. Return the student name and student ID only.",
+    "expected_concepts": ["3-table JOIN", "two WHERE conditions from different tables"],
+    "model_sql": "SELECT student.name, student.ID\nFROM student\nJOIN takes ON student.ID = takes.ID\nJOIN course ON takes.course_id = course.course_id\nWHERE student.dept_name = 'English'\n  AND course.dept_name = 'History';",
+    "explanation": "Join Student → Takes → Course. Two WHERE filters: student's department is English (from Student table) and course's department is History (from Course table). These are independent conditions on different tables.",
+    "checklist": [
+      "Joined Student to Takes to Course",
+      "WHERE student.dept_name = 'English'",
+      "AND course.dept_name = 'History'",
+      "Selected student.name and student.ID only"
+    ],
+    "common_errors": [
+      "Applying both filters to the same table (e.g., both from student)",
+      "Selecting extra columns not required",
+      "Using OR instead of AND"
+    ],
+    "high_mark_note": "The two department conditions come from DIFFERENT tables (student and course). A common error is applying both conditions to student.dept_name."
+  },
+  {
+    "id": "sql_q14",
+    "title": "Courses offered at least twice across different years/semesters",
+    "topic": "GROUP BY, HAVING, set membership",
+    "difficulty": "Hard",
+    "source": "Lab Extra Questions Q4",
+    "schema": "Course(CourseID, title, dept_name, credits)\nSection(Course_id, Section_id, semester, year, building, room_number, time_slot_id)",
+    "question": "Determine the courses which have been offered at least twice (across different years/semesters). Note: multiple sections in the same year/semester count as ONE offering. Return the course ID, semester and years in which they were offered.",
+    "expected_concepts": ["GROUP BY on (course_id, semester, year)", "HAVING COUNT(*) >= 2 on outer group", "subquery with IN"],
+    "model_sql": "-- Step 1: Find course IDs with >= 2 distinct offerings\nSELECT section.course_id, section.semester, section.year\nFROM section\nGROUP BY section.course_id, section.semester, section.year\nHAVING section.course_id IN (\n    SELECT course_id\n    FROM (\n        SELECT course_id, COUNT(*) AS num_offerings\n        FROM (\n            SELECT DISTINCT course_id, semester, year FROM section\n        ) AS distinct_offerings\n        GROUP BY course_id\n        HAVING COUNT(*) >= 2\n    ) AS qualifying\n);",
+    "explanation": "First identify distinct offerings (course_id, semester, year as a group — multiple sections = one offering). Then find courses with 2+ distinct offerings. Finally return all those (course_id, semester, year) combinations. This is a two-step aggregation.",
+    "checklist": [
+      "Understood 'offering' = distinct (course_id, semester, year) combination",
+      "Used subquery or IN clause to find courses with >=2 offerings",
+      "Returned course_id, semester, year (not just course_id)",
+      "Did not double-count courses with multiple sections in same offering"
+    ],
+    "common_errors": [
+      "Counting sections (rows) instead of distinct (semester, year) pairs",
+      "Not distinguishing between sections (multiple per offering) and offerings (distinct time periods)"
+    ],
+    "high_mark_note": "This is a two-level aggregation: first GROUP BY (course_id, semester, year) to get offerings, then COUNT offerings per course. Nested aggregation requires a subquery or CTE."
+  },
+  {
+    "id": "sql_q15",
+    "title": "Students with only 'A' grades (NOT IN / ALL pattern)",
+    "topic": "Subquery, NOT IN, ALL operator",
+    "difficulty": "Hard",
+    "source": "Lab Extra Questions Q1",
+    "schema": "Student(StudentID, name, dept_name, tot_cred)\nTakes(StudentID, Course_id, Section_id, semester, year, grade)",
+    "question": "Determine the students who received only 'A' grades in ALL courses they registered. Return student name, ID and dept_name without duplicates. Do not return students who never registered.",
+    "expected_concepts": ["NOT IN or NOT EXISTS", "ALL grades condition", "DISTINCT", "exclude never-registered"],
+    "model_sql": "-- Approach: students in Takes with no non-A grade\nSELECT DISTINCT S.StudentID, S.name, S.dept_name\nFROM Student S\nJOIN Takes T ON S.StudentID = T.StudentID\nWHERE S.StudentID NOT IN (\n    SELECT StudentID\n    FROM Takes\n    WHERE grade <> 'A'\n);",
+    "explanation": "Join ensures only students who registered are included (excludes never-registered). The NOT IN subquery excludes any student who has at least one non-A grade. What remains are students who are registered AND have no non-A grades.",
+    "checklist": [
+      "JOIN Takes — excludes students who never registered",
+      "NOT IN subquery finds students with any non-A grade",
+      "WHERE StudentID NOT IN (...) — keeps only all-A students",
+      "DISTINCT — prevents duplicate rows if a student has multiple A grades",
+      "Returned StudentID, name, dept_name"
+    ],
+    "common_errors": [
+      "Using LEFT JOIN and forgetting to exclude never-registered students",
+      "grade = 'A' instead of grade <> 'A' in the subquery (logic is inverted)",
+      "Missing DISTINCT — returns duplicates for students with multiple courses"
+    ],
+    "high_mark_note": "The logic: 'received only A grades' = 'has no grade that is NOT A'. Expressing the positive condition in the negative is a common pattern for 'all X satisfy condition Y'."
+  },
+  {
+    "id": "sql_q16",
+    "title": "Create a trigger to audit contract updates (Movie DB)",
+    "topic": "Triggers, AFTER UPDATE",
+    "difficulty": "Medium",
+    "source": "Lab Week 6 Q5",
+    "schema": "MovieContract(ActorName, MovieID, Producer, AmountPaid)\nOLDMovieContract(ActorName, MovieID, Producer, AmountPaid) -- same schema, no FK",
+    "question": "Create a trigger on MovieContract that fires each time AmountPaid is updated. The trigger should copy the OLD values into OLDMovieContract. Write the SQL trigger definition.",
+    "expected_concepts": ["CREATE TRIGGER", "AFTER UPDATE", "OLD values", "INSERT INTO from trigger"],
+    "model_sql": "CREATE TABLE OLDMovieContract (\n  ActorName VARCHAR(30),\n  MovieID INTEGER,\n  Producer INTEGER,\n  AmountPaid INTEGER NOT NULL,\n  PRIMARY KEY (ActorName, MovieID, Producer)\n);\n\nCREATE TRIGGER contract_update\nAFTER UPDATE ON MovieContract\nWHEN OLD.amountpaid <> NEW.amountpaid\nBEGIN\n  INSERT INTO OLDMovieContract(ActorName, MovieID, Producer, AmountPaid)\n  VALUES (OLD.actorname, OLD.movieid, OLD.producer, OLD.amountpaid);\nEND;",
+    "explanation": "The trigger fires AFTER UPDATE on MovieContract. The WHEN clause ensures it only activates if the amount actually changed. OLD.col accesses the pre-update values; NEW.col would access post-update values. The INSERT copies the old record to the audit table.",
+    "checklist": [
+      "CREATE TRIGGER with meaningful name",
+      "AFTER UPDATE ON MovieContract (not BEFORE)",
+      "WHEN OLD.amountpaid <> NEW.amountpaid (only if value changed)",
+      "INSERT INTO OLDMovieContract using OLD.column references",
+      "OLDMovieContract has same columns but no FK constraint"
+    ],
+    "common_errors": [
+      "Using BEFORE UPDATE instead of AFTER",
+      "Using NEW instead of OLD to capture the pre-update value",
+      "Forgetting the WHEN condition — fires even when amount hasn't changed"
+    ],
+    "high_mark_note": "Triggers have access to OLD (pre-change) and NEW (post-change) versions of the row. For DELETE triggers, only OLD exists. For INSERT triggers, only NEW exists. For UPDATE, both are available."
+  },
+  {
+    "id": "sql_q17",
+    "title": "Students registered in exactly one course (GROUP BY, HAVING)",
+    "topic": "GROUP BY, HAVING, exact count",
+    "difficulty": "Medium",
+    "source": "Lab Extra Questions Q2",
+    "schema": "Student(StudentID, name, dept_name, tot_cred)\nTakes(StudentID, Course_id, Section_id, semester, year, grade)",
+    "question": "Determine the students who registered in exactly one course in semester=1 and year=4. Return the student name and ID.",
+    "expected_concepts": ["GROUP BY", "HAVING COUNT(*) = 1", "WHERE semester and year filter"],
+    "model_sql": "SELECT S.StudentID, S.name\nFROM Student S\nJOIN Takes T ON S.StudentID = T.StudentID\nWHERE T.semester = 1 AND T.year = 4\nGROUP BY S.StudentID, S.name\nHAVING COUNT(*) = 1;",
+    "explanation": "Filter to the specific semester and year first. GROUP BY student. HAVING COUNT(*) = 1 keeps only those with exactly one registration in that period.",
+    "checklist": [
+      "WHERE T.semester = 1 AND T.year = 4 (filter before grouping)",
+      "GROUP BY S.StudentID, S.name",
+      "HAVING COUNT(*) = 1 (exactly one registration)",
+      "JOIN Takes — only returns students who registered"
+    ],
+    "common_errors": [
+      "HAVING COUNT(*) > 1 instead of = 1",
+      "Putting semester/year filter in HAVING instead of WHERE",
+      "Forgetting GROUP BY"
+    ],
+    "high_mark_note": "HAVING COUNT(*) = 1 is an exact match filter. For 'at least one' use >= 1; for 'more than one' use > 1. Precision in the HAVING condition is marked."
+  }
+]

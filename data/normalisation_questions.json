@@ -1,0 +1,299 @@
+[
+  {
+    "id": "norm_q1",
+    "title": "Library Reading List Schema — BCNF Decomposition",
+    "topic": "FDs, Candidate Keys, BCNF",
+    "difficulty": "Hard",
+    "source": "Mock Exam Q3",
+    "schema_description": "A flat relation for a library reading list system:",
+    "flat_relation": "LibraryReadingList(BookID, BookTitle, AuthorName1, AuthorName2, AuthorName3, PublisherName, ReadingListID1, ReadingListID1_Categorisation, ReadingListID1_Owner, ReadingListID2, ReadingListID2_Categorisation, ReadingListID2_Owner)",
+    "business_rules": [
+      "BookID uniquely identifies a book (its title, authors, publisher)",
+      "A ReadingList is owned by a module leader (one owner per reading list)",
+      "A book can appear on multiple reading lists with a categorisation (primary/further reading)",
+      "ReadingListID1_Categorisation depends on both BookID and ReadingListID1",
+      "ReadingListID1_Owner depends only on ReadingListID1 (the module leader owns the list)"
+    ],
+    "questions": [
+      "1. What are the functional dependencies?",
+      "2. What is/are the candidate key(s)?",
+      "3. Give two examples of redundancy in this schema.",
+      "4. Give two examples of delete anomalies.",
+      "5. Comment on update performance (two examples).",
+      "6. Decompose into BCNF, showing each step."
+    ],
+    "model_answers": {
+      "functional_dependencies": [
+        "BookID → BookTitle, AuthorName1, AuthorName2, AuthorName3, PublisherName",
+        "ReadingListID1 → ReadingListID1_Owner",
+        "ReadingListID2 → ReadingListID2_Owner",
+        "(BookID, ReadingListID1) → ReadingListID1_Categorisation",
+        "(BookID, ReadingListID2) → ReadingListID2_Categorisation"
+      ],
+      "candidate_keys": ["The flat relation has no clean candidate key because it conflates multiple independent concepts. In principle (BookID, ReadingListID1, ReadingListID2) is needed to determine all attributes — this is precisely why the schema is poorly designed and requires normalisation."],
+      "redundancy_examples": [
+        "1. PublisherName is stored once per row. If a book appears on two reading lists (two rows), the publisher name is duplicated. Changing the publisher name requires updating both rows or the data becomes contradictory.",
+        "2. ReadingListID1_Owner (the module leader) appears in every row containing that reading list ID. If one reading list contains 50 books, the owner's name is stored 50 times."
+      ],
+      "delete_anomalies": [
+        "1. If a book appears on only one reading list and that membership row is deleted, the book's title, authors, and publisher information is also lost — even if the physical book still exists in the library.",
+        "2. If the last book on a reading list is removed, the reading list's ownership information (who created it) is also destroyed, even if the module leader still runs that module."
+      ],
+      "update_anomalies": [
+        "1. If a publisher changes its name, every row containing books from that publisher must be updated. Any missed row creates contradictory publisher data.",
+        "2. If a module leader changes for ReadingListID1, every book on that reading list requires a row update — potentially hundreds of updates for a single real-world change."
+      ],
+      "bcnf_decomposition": {
+        "step1": "Identify violating FD: ReadingListID1 → ReadingListID1_Owner. ReadingListID1 is not a superkey.",
+        "step2": "Extract: R_ReadingList1(ReadingListID1, ReadingListID1_Owner) — PK: ReadingListID1",
+        "step3": "Identify violating FD: BookID → BookTitle, AuthorName1, AuthorName2, AuthorName3, PublisherName. BookID alone is not a superkey of the full relation.",
+        "step4": "Extract: R_Book(BookID, BookTitle, AuthorName1, AuthorName2, AuthorName3, PublisherName) — PK: BookID",
+        "step5": "Apply same logic to ReadingListID2 → ReadingListID2_Owner.",
+        "step6": "Extract: R_ReadingList2(ReadingListID2, ReadingListID2_Owner) — PK: ReadingListID2",
+        "final_schema": [
+          "Book(BookID PK, BookTitle, AuthorName1, AuthorName2, AuthorName3, PublisherName)",
+          "ReadingList(ReadingListID PK, OwnerModuleLeader)",
+          "BookReadingListMembership(BookID PK/FK, ReadingListID PK/FK, Categorisation)"
+        ],
+        "why_better": "Each fact is stored exactly once: book details in Book, reading list ownership in ReadingList, and membership/categorisation in the bridge table. Updates to a publisher name or module leader require changing exactly one row. Delete anomalies are eliminated because book data and reading list data are now in separate tables."
+      }
+    },
+    "checklist": [
+      "Listed all FDs including the partial dependencies on ReadingListID",
+      "Identified the fundamental design problem with the flat schema",
+      "Gave two concrete redundancy examples with row-level detail",
+      "Gave two concrete delete anomaly examples naming specific data lost",
+      "Gave two update performance examples with specific column names",
+      "Showed BCNF decomposition step by step",
+      "Final schema has three relations: Book, ReadingList, Membership",
+      "Explained WHY the decomposition eliminates the anomalies"
+    ],
+    "common_errors": [
+      "Vague anomaly descriptions without row-level specifics",
+      "Incorrect or missing FDs",
+      "Incomplete BCNF: stopping after one decomposition step",
+      "Not explaining why decomposition is better"
+    ]
+  },
+  {
+    "id": "norm_q2",
+    "title": "HM Land Registry — 2NF then BCNF",
+    "topic": "FDs, Candidate Keys, 2NF, BCNF",
+    "difficulty": "Hard",
+    "source": "Week 9 Lecture + Gunturi 3NF Notes",
+    "flat_relation": "LandRegistry(TitleNumber, DeveloperAddress, PlotNumber, Area, Price, TaxRate)",
+    "business_rules": [
+      "TitleNumber uniquely identifies a property (developer, plot, area, price, tax rate)",
+      "Developer address and plot number together also uniquely identify a property",
+      "Developer address alone determines tax rate",
+      "Area determines price",
+      "Area determines developer address"
+    ],
+    "questions": [
+      "1. List all functional dependencies.",
+      "2. Identify all candidate keys and classify attributes as prime or non-prime.",
+      "3. Show the 3NF decomposition.",
+      "4. Show the BCNF decomposition and explain how it differs from 3NF."
+    ],
+    "model_answers": {
+      "functional_dependencies": [
+        "TitleNumber → DeveloperAddress, PlotNumber, Area, Price, TaxRate",
+        "{DeveloperAddress, PlotNumber} → TitleNumber, Area, Price, TaxRate",
+        "DeveloperAddress → TaxRate",
+        "Area → Price",
+        "Area → DeveloperAddress"
+      ],
+      "candidate_keys": "Candidate keys: {TitleNumber} and {DeveloperAddress, PlotNumber}. Prime attributes: {TitleNumber, DeveloperAddress, PlotNumber}. Non-prime attributes: {Area, Price, TaxRate}.",
+      "3nf_decomposition": {
+        "reasoning": "In 3NF, for every FD X→Y, either X is a superkey OR Y is a prime attribute. Checking each FD:\n- TitleNumber → DeveloperAddress, PlotNumber, Area, Price, TaxRate: TitleNumber IS a superkey. Allowed. ✓\n- {DevAdd, PlotNumber} → TitleNumber, Area, Price, TaxRate: left side IS a superkey. Allowed. ✓\n- DeveloperAddress → TaxRate: DevAdd is not a superkey. Is TaxRate a prime attribute? No — TaxRate is not in any candidate key. NOT ALLOWED in 3NF. ✗\n- Area → Price: Area is not a superkey. Is Price prime? No. NOT ALLOWED. ✗\n- Area → DeveloperAddress: Area is not a superkey. Is DeveloperAddress prime? YES — DeveloperAddress IS in the candidate key {DevAdd, PlotNumber}. ALLOWED in 3NF. ✓",
+        "3nf_schema": [
+          "R1(TitleNumber PK, DeveloperAddress, PlotNumber, Area) — candidate keys: TitleNumber, {DevAdd,PlotNumber}",
+          "R1b(Area, Price) — PK: Area — from Area→Price violation",
+          "R2(DeveloperAddress, TaxRate) — PK: DeveloperAddress — from DevAdd→TaxRate violation"
+        ],
+        "note": "Area→DeveloperAddress is ALLOWED in 3NF because DeveloperAddress is a prime attribute (right side). This is the key difference between 3NF and BCNF."
+      },
+      "bcnf_decomposition": {
+        "reasoning": "BCNF is stricter: for every FD X→Y, X MUST be a superkey. No exception for prime attributes. Therefore Area→DeveloperAddress also violates BCNF (Area is not a superkey). We must decompose R1 further.",
+        "step1": "Start with R1(TitleNumber, DeveloperAddress, PlotNumber, Area). Violating FD: Area → DeveloperAddress.",
+        "step2": "Extract: R1a''(Area, DeveloperAddress) — PK: Area. Remaining: R1a'(TitleNumber, PlotNumber, Area) — PK: TitleNumber.",
+        "step3": "Check R1a': FDs remaining are TitleNumber→PlotNumber,Area and no other non-trivial FDs where determinant is not a superkey. R1a' is in BCNF. ✓",
+        "step4": "Check R1a'': Area→DeveloperAddress with Area as PK. In BCNF. ✓",
+        "bcnf_final_schema": [
+          "R1a'(TitleNumber PK, PlotNumber, Area)",
+          "R1a''(Area PK, DeveloperAddress)",
+          "R1b(Area PK, Price) — from Area→Price",
+          "R2(DeveloperAddress PK, TaxRate) — from DevAdd→TaxRate"
+        ],
+        "key_difference": "3NF allows Area→DeveloperAddress because DeveloperAddress is a prime attribute. BCNF does not — it requires the determinant (Area) to be a superkey regardless. BCNF eliminates more redundancy but may not preserve all FDs in a single relation."
+      }
+    },
+    "checklist": [
+      "Listed all 5 FDs correctly",
+      "Identified both candidate keys: TitleNumber and {DeveloperAddress, PlotNumber}",
+      "Correctly identified prime vs non-prime attributes",
+      "Checked each FD against 3NF rules (superkey OR prime attribute right side)",
+      "Correctly identified Area→DevAddress as ALLOWED in 3NF (DevAddress is prime)",
+      "Correctly identified Area→DevAddress as VIOLATING BCNF (Area not superkey)",
+      "Showed 3NF schema (R1, R1b, R2)",
+      "Showed BCNF schema (R1a', R1a'', R1b, R2)",
+      "Explained the key difference between 3NF and BCNF"
+    ],
+    "common_errors": [
+      "Saying Area→DevAddress violates 3NF — it does NOT (DevAddress is prime)",
+      "Not checking intermediate BCNF results in R1a'",
+      "Confusing which FDs violate 3NF vs BCNF",
+      "Missing the Area→DeveloperAddress FD entirely"
+    ]
+  },
+  {
+    "id": "norm_q3",
+    "title": "Grocery Store Inventory — Performance and Normalisation",
+    "topic": "Redundancy, Anomalies, Concurrency Bottlenecks",
+    "difficulty": "Medium",
+    "source": "Mock Exam Q4",
+    "flat_relation": "Inventory(Category, SubCategory, ProductName, QuantityOnShelf)",
+    "business_rules": [
+      "Category contains subcategories (Dairy → Milk, Ingredients → Pasta Sauce)",
+      "ProductName is unique within a SubCategory",
+      "Quantity on shelf changes when customers purchase products"
+    ],
+    "questions": [
+      "1. What are the functional dependencies?",
+      "2. Comment on performance bottlenecks with concurrent access.",
+      "3. In which cases does a conflict arise between simultaneous customers?",
+      "4. Suggest a reorganised schema to reduce bottlenecks and state assumptions."
+    ],
+    "model_answers": {
+      "functional_dependencies": [
+        "ProductName → Category, SubCategory, QuantityOnShelf (assuming globally unique product names)",
+        "SubCategory → Category (each subcategory belongs to one category)"
+      ],
+      "performance_bottlenecks": "The flat Inventory table stores all products in a single table. Every purchase requires an UPDATE to QuantityOnShelf, which locks the affected row (or page under page-level locking). With many concurrent customers, this creates lock contention. The flat schema amplifies this by mixing read-only hierarchy data (Category, SubCategory) with write-heavy quantity data in the same row.",
+      "conflict_cases": "A conflict arises when two transactions access the same data item and at least one performs a write. Cases: (1) two customers buying the same product — write-write conflict on the same row; (2) customers buying different products on the same data page — blocked under page-level locking even without a logical conflict. Read-read (browsing) is never a conflict.",
+      "reorganised_schema": [
+        "Category(CategoryID, CategoryName) — PK: CategoryID — read-only hierarchy",
+        "SubCategory(SubCategoryID, SubCategoryName, CategoryID) — PK: SubCategoryID; FK: CategoryID — read-only",
+        "Product(ProductID, ProductName, SubCategoryID) — PK: ProductID; FK: SubCategoryID — read-only catalogue",
+        "Inventory(ProductID, QuantityOnShelf) — PK: ProductID; FK: ProductID — write-heavy, one row per product",
+        "Rationale: Inventory now holds only quantity. Row-level locks on Inventory(ProductA) do not block Inventory(ProductB). Browse queries on Category/Product are read-only and never compete with Inventory writes.",
+        "Assumption: ProductID is a surrogate key unique across all products. QuantityOnShelf represents current stock only."
+      ]
+    },
+    "checklist": [
+      "Identified SubCategory → Category as a redundancy-causing FD",
+      "Described lock contention on the flat table",
+      "Correctly stated: conflict requires at least one write on same data item",
+      "Correctly stated: read-read is NOT a conflict",
+      "Proposed at least 3-4 normalised tables separating hierarchy from inventory",
+      "Explained HOW the schema split reduces lock contention",
+      "Stated at least one assumption"
+    ],
+    "common_errors": [
+      "Claiming all concurrent access causes conflicts",
+      "Proposing more columns as the solution rather than table decomposition",
+      "Not linking the solution to reduced lock granularity"
+    ]
+  },
+  {
+    "id": "norm_q4",
+    "title": "Hospital Inpatient Schema — Full BCNF Decomposition",
+    "topic": "FDs, Candidate Keys, 2NF to BCNF, step-by-step",
+    "difficulty": "Hard",
+    "source": "Lab Week 9 — Official Lecturer Solution",
+    "flat_relation": "HospitalInpatient(PatientNHSNumber, PatientName, PatientDOB, DateTimeAdmission, PrimaryPhysician, PhysicianExpertise, DateTimeDischarge, MedicationName, MedicationDosage, PhysicianPrescribing, DateTimePrescription, Symptom, DateTimeSymptomObserved)",
+    "business_rules": [
+      "PatientNHSNumber uniquely identifies a patient (name, DOB)",
+      "A patient admission (NHSNumber + DateTimeAdmission) has one Primary Physician",
+      "A patient admission has one discharge date",
+      "A Primary Physician has one area of expertise",
+      "A specific medication prescribed in a specific admission has one dosage, one prescribing physician, and one prescription date",
+      "A specific symptom observed in a specific admission has one observation date"
+    ],
+    "questions": [
+      "1. List all functional dependencies.",
+      "2. Identify the only candidate key.",
+      "3. Classify prime and non-prime attributes.",
+      "4. Decompose step by step into BCNF.",
+      "5. State the final schema."
+    ],
+    "model_answers": {
+      "functional_dependencies": [
+        "PatientNHSNumber → PatientName, PatientDOB",
+        "{PatientNHSNumber, DateTimeAdmission} → PrimaryPhysician",
+        "{PatientNHSNumber, DateTimeAdmission} → DateTimeDischarge",
+        "{PatientNHSNumber, DateTimeAdmission, MedicationName} → PhysicianPrescribing, DateTimePrescription, MedicationDosage",
+        "{PatientNHSNumber, DateTimeAdmission, Symptom} → DateTimeSymptomObserved",
+        "PrimaryPhysician → PhysicianExpertise"
+      ],
+      "candidate_key": "The only candidate key is: {PatientNHSNumber, DateTimeAdmission, MedicationName, Symptom} — this is the minimal set that determines all attributes.",
+      "prime_nonprime": "Prime attributes (in the candidate key): PatientNHSNumber, DateTimeAdmission, MedicationName, Symptom. Non-prime: PatientName, PatientDOB, PrimaryPhysician, PhysicianExpertise, DateTimeDischarge, PhysicianPrescribing, DateTimePrescription, MedicationDosage, DateTimeSymptomObserved.",
+      "bcnf_decomposition": {
+        "step1": "FD: PatientNHSNumber → PatientName, PatientDOB — partial dependency (NHSNumber alone, not full key). Extract:\nR1(PatientNHSNumber PK, PatientName, PatientDOB) — in BCNF ✓\nR_remaining(PatientNHSNumber, DateTimeAdmission, PrimaryPhysician, PhysicianExpertise, DateTimeDischarge, MedicationName, MedicationDosage, PhysicianPrescribing, DateTimePrescription, Symptom, DateTimeSymptomObserved)",
+        "step2": "FD: {PatientNHSNumber, DateTimeAdmission} → PrimaryPhysician — partial dependency (subset of key). Extract:\nR2a(PatientNHSNumber PK, DateTimeAdmission PK, PrimaryPhysician, PhysicianExpertise) — BUT PhysicianExpertise follows Primary Physician here.\nR_remaining2(PatientNHSNumber, DateTimeAdmission, DateTimeDischarge, MedicationName, MedicationDosage, PhysicianPrescribing, DateTimePrescription, Symptom, DateTimeSymptomObserved)",
+        "step3": "R2a has FD: PrimaryPhysician → PhysicianExpertise. PrimaryPhysician is not a superkey of R2a. Violates BCNF. Extract:\nR2a1(PatientNHSNumber PK, DateTimeAdmission PK, PrimaryPhysician) — in BCNF ✓\nR2a2(PrimaryPhysician PK, PhysicianExpertise) — in BCNF ✓",
+        "step4": "FD: {PatientNHSNumber, DateTimeAdmission} → DateTimeDischarge — another partial dependency. Extract:\nR2b1(PatientNHSNumber PK, DateTimeAdmission PK, DateTimeDischarge) — in BCNF ✓",
+        "step5": "FD: {PatientNHSNumber, DateTimeAdmission, MedicationName} → MedicationDosage, PhysicianPrescribing, DateTimePrescription. Extract:\nR2b2(PatientNHSNumber PK, DateTimeAdmission PK, MedicationName PK, MedicationDosage, PhysicianPrescribing, DateTimePrescription) — in BCNF ✓",
+        "step6": "FD: {PatientNHSNumber, DateTimeAdmission, Symptom} → DateTimeSymptomObserved. Extract:\nR2b3(PatientNHSNumber PK, DateTimeAdmission PK, Symptom PK, DateTimeSymptomObserved) — in BCNF ✓",
+        "final_schema": [
+          "R1: Patient(PatientNHSNumber PK, PatientName, PatientDOB)",
+          "R2a1: Admission(PatientNHSNumber PK/FK, DateTimeAdmission PK, PrimaryPhysician FK)",
+          "R2a2: PhysicianExpertise(PrimaryPhysician PK, Expertise)",
+          "R2b1: Discharge(PatientNHSNumber PK/FK, DateTimeAdmission PK, DateTimeDischarge)",
+          "R2b2: Medication(PatientNHSNumber PK/FK, DateTimeAdmission PK, MedicationName PK, Dosage, PhysicianPrescribing, DateTimePrescription)",
+          "R2b3: Symptom(PatientNHSNumber PK/FK, DateTimeAdmission PK, Symptom PK, DateTimeSymptomObserved)",
+          "Note: R2a1 and R2b1 can be merged into AdmissionDischarge(NHSNumber, DateTimeAdmission, PrimaryPhysician, DateTimeDischarge) for efficiency."
+        ]
+      }
+    },
+    "checklist": [
+      "Listed all 6 FDs correctly",
+      "Identified the composite candidate key: {NHSNumber, DateTimeAdmission, MedicationName, Symptom}",
+      "Correctly classified prime and non-prime attributes",
+      "Decomposed in multiple steps, resolving each partial dependency",
+      "Handled the transitive dependency PrimaryPhysician → Expertise via a separate R2a2 table",
+      "Verified each resulting relation is in BCNF",
+      "Final schema has 6 relations (or 5 if R2a1 and R2b1 merged)",
+      "FKs specified in all relations"
+    ],
+    "common_errors": [
+      "Missing the transitive FD: PrimaryPhysician → PhysicianExpertise",
+      "Stopping after the first decomposition step",
+      "Not checking R2a for the further BCNF violation (PrimaryPhysician not a superkey of R2a)",
+      "Merging tables incorrectly"
+    ]
+  },
+  {
+    "id": "norm_q5",
+    "title": "Define: 1NF, 2NF, 3NF, BCNF — and the 3NF vs BCNF difference",
+    "topic": "Definitions, normal forms",
+    "difficulty": "Easy",
+    "source": "Core definitions — must memorise",
+    "flat_relation": "N/A — definition question",
+    "business_rules": [],
+    "questions": [
+      "Define 1NF, 2NF, 3NF, and BCNF with one sentence each.",
+      "What is the key difference between 3NF and BCNF? Give a concrete example."
+    ],
+    "model_answers": {
+      "1NF": "A relation is in First Normal Form (1NF) if all attribute values are atomic (indivisible) — no repeating groups, no multi-valued attributes, no sets stored in a single cell.",
+      "2NF": "A relation is in Second Normal Form (2NF) if it is in 1NF and every non-prime attribute is fully functionally dependent on every candidate key — there are no partial dependencies.",
+      "3NF": "A relation is in Third Normal Form (3NF) if, for every non-trivial FD X → Y, either X is a superkey OR Y is a prime attribute. Eliminates transitive dependencies through non-prime attributes.",
+      "BCNF": "A relation is in Boyce-Codd Normal Form (BCNF) if, for every non-trivial FD X → Y, X is a superkey. No exception for prime attributes — stricter than 3NF.",
+      "difference_3nf_bcnf": "3NF allows an FD X→Y where Y is a prime attribute even if X is not a superkey. BCNF does not — X must always be a superkey. Example from Land Registry: Area → DeveloperAddress. DeveloperAddress IS a prime attribute (in candidate key {DevAdd, PlotNumber}). So this FD is ALLOWED in 3NF but VIOLATES BCNF (Area is not a superkey). 3NF always allows a dependency-preserving decomposition; BCNF may not preserve all FDs."
+    },
+    "checklist": [
+      "1NF: atomic values, no repeating groups",
+      "2NF: in 1NF + no partial dependencies on composite candidate keys",
+      "3NF: for every FD X→Y, X is superkey OR Y is prime attribute",
+      "BCNF: for every FD X→Y, X MUST be superkey (no exception)",
+      "Stated the key difference: BCNF is stricter; 3NF allows prime attribute as Y",
+      "Used Land Registry example (Area→DevAddress) to illustrate the difference"
+    ],
+    "common_errors": [
+      "Saying 2NF eliminates transitive dependencies — that's 3NF",
+      "Saying 3NF requires determinant to be a superkey — that's BCNF",
+      "Not knowing the concrete example where 3NF and BCNF differ"
+    ]
+  }
+]
